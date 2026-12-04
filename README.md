@@ -532,7 +532,9 @@ docker exec -e CUDA_VISIBLE_DEVICES=1 furnace_kos /isaac-sim/python.sh /kos_work
 ~/venvs/furnace_newton/bin/python isaac/furnace/run_grasp_heatmap.py --log output/furnace/robot_charge_demo/ingot_rx15/log.csv
 ```
 
-서버에서 한 번에 돌리기 (호스트에서 실행, 데모는 컨테이너 안에서 순서대로 돈다. 이미 log.csv 가 있는 조합은 건너뜀):
+서버에서 한 번에 돌리기 (호스트에서 실행, 데모는 컨테이너 안에서 순서대로 돈다. 이미 log.csv 가 있는 조합은 건너뜀).
+**`furnace_kos` 가 `/kos_workspace` 로 마운트한 리포(서버 기준 `~/doosan_kos` worktree)에서, 이 브랜치를 체크아웃한 상태로 실행해야 한다.**
+다른 클론(`~/Desktop/doosan_kos`)에서 실행하면 스크립트가 시작 전에 멈춘다. 데모가 모르는 인자는 `[demo] 이 데모가 모르는 인자` 로 출력되고, 요청과 다른 판·각도로 돈 실행은 `config_mismatch`, 판이 랙에서 기울어 GT 가 학습 범위(rx ±30°, ry·rz ±5°) 밖이면 `out_of_range` 로 표시되어 RMSE 에서 빠진다.
 
 ```bash
 PY=~/venvs/furnace_newton/bin/python

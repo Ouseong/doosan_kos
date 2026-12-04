@@ -46,7 +46,9 @@ ap.add_argument("--squeeze_mm", type=float, default=None, help="grasp.squeeze_m 
 ap.add_argument("--plate_contact_offset_mm", type=float, default=None,
                 help="판 collider 의 PhysX contactOffset [mm] (restOffset 0). 얇은 판 관통 시 시도. 없으면 PhysX 기본값")
 ap.add_argument("--angle_model", default=None, help="파지 각도 AI 모델 npz (기본 isaac/furnace/models/grasp_angle_ingot.npz)")
-args, _ = ap.parse_known_args()
+args, _unknown = ap.parse_known_args()
+if _unknown:   # Isaac 이 넣는 인자도 있어 오류로 하지 않는다. 다른 브랜치의 데모에 새 옵션을 넘겼을 때 바로 보이게 출력
+    print(f"[demo] 이 데모가 모르는 인자 (무시됨): {_unknown}", flush=True)
 
 from isaacsim import SimulationApp  # noqa: E402
 
@@ -498,6 +500,10 @@ for phase, a, b, dur, opening in plan:
                     from PIL import Image
                     Image.fromarray(rgba[..., :3].astype(np.uint8)).save(os.path.join(out, "frames", f"{nm}_{frame_k:04d}.png"))
             frame_k += 1
+    if phase == "settle":                                 # 얇은 판이 랙에서 기울었는지 (파지 전). 짧은 변 P.z 와 연직의 각
+        _Rp = quat_R(plate.get_world_pose()[1])
+        settle_lean_deg = float(np.degrees(np.arccos(np.clip(abs(_Rp[2, 2]), 0, 1))))
+        print(f"[demo] settle: plate lean {settle_lean_deg:.2f} deg (짧은 변 축과 연직의 각)", flush=True)
     print(f"[demo] {phase:10s} t={t:5.2f}s plate_z={rows[-1]['gt_plate_z']:.3f} "
           f"pins_p={sum(rows[-1][f'pin_p{i:02d}'] > 5e-4 for i in range(25))} "
           f"pins_n={sum(rows[-1][f'pin_n{i:02d}'] > 5e-4 for i in range(25))} "
@@ -537,7 +543,7 @@ res = {"grasp_method": "fixed-joint attach after contact (fallback)" if args.att
        "physics": "PhysX (Isaac Sim 5.1), dt=1/240", "robot_drive": ROBOT_DRIVE, "jaw_drive": JAW_DRIVE, "pin_drive": PIN_DRIVE,
        "pin_stroke_m": stroke, "plate_mass_kg": rho * L_ * W_ * t_, "plate_density_candidate": rho,
        "ik": ik_report, "overlay": args.overlay, "plate_size_m": list(pcf["size_m"]), "grasp_rx_deg_cmd": args.grasp_rx_deg,
-       "jaw_closed_shift_m": float(s_closed),
+       "jaw_closed_shift_m": float(s_closed), "plate_lean_after_settle_deg": settle_lean_deg,
        "squeeze_m": cfg["grasp"].get("squeeze_m"), "plate_contact_offset_mm": args.plate_contact_offset_mm,
        "angle_ai": None if angle_net is None else {
            _ph: {**{_k: [x for x in rows if x["phase"] == _ph][-1]["ai_" + _k] for _k in GA.TARGETS},

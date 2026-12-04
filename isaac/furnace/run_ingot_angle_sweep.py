@@ -42,7 +42,7 @@ PHASES = ("close", "lift", "hold")
 
 
 def tag_of(name, t, s, rx):
-    return f"{name}_t{t:g}_s{s:g}_rx{rx:+03.0f}"
+    return f"{name}_t{t:g}_s{s:g}_rx{rx:+05.1f}"
 
 
 def demo_cmd(a, t, s, rx, tag):
@@ -59,8 +59,19 @@ def demo_cmd(a, t, s, rx, tag):
     return ["docker", "exec", "-e", f"CUDA_VISIBLE_DEVICES={a.gpu}", a.container, "/isaac-sim/python.sh"] + args
 
 
+RANGE_MARGIN_DEG = 1.0
+
+
+def out_of_range(gt, net):
+    """GT 각도가 모델 학습 범위 밖인가 (판이 랙에서 기울었거나 미끄러진 경우). 모델 meta 의 ranges 를 쓴다."""
+    rg = (net.meta.get("ranges") if net is not None else None) or {"rx_deg": 30.0, "ry_deg": 5.0, "rz_deg": 5.0}
+    return [k for k in ("rx_deg", "ry_deg", "rz_deg") if k in gt and abs(gt[k]) > rg[k] + RANGE_MARGIN_DEG]
+
+
 def collect(tags, net, s0):
-    """각 tag 의 log.csv → phase 별 (AI, GT) 행. AI 는 로그의 핀 변위로 여기서 다시 계산한다 (모델을 바꿔 재집계 가능)."""
+    """각 tag 의 log.csv → phase 별 (AI, GT) 행. AI 는 로그의 핀 변위로 여기서 다시 계산한다 (모델을 바꿔 재집계 가능).
+    status: ok | no_log | no_grasp (두 jaw 3 핀 미만) | config_mismatch (데모가 요청한 판·각도로 돌지 않음)
+            | out_of_range (GT 각도가 학습 범위 밖: RMSE 에서 뺀다)"""
     rows = []
     for tg, meta in tags:
         d = os.path.join(DEMO_OUT, tg)
@@ -72,20 +83,32 @@ def collect(tags, net, s0):
         rj = os.path.join(d, "result.json")
         if os.path.exists(rj):
             res = json.load(open(rj))
-            base.update({"plate_lifted": res.get("plate_lifted", ""), "slip_mm": round(res.get("slip_during_transport_mm", float("nan")), 2)})
+            base.update({"plate_lifted": res.get("plate_lifted", ""), "slip_mm": round(res.get("slip_during_transport_mm", float("nan")), 2),
+                         "lean_deg": res.get("plate_lean_after_settle_deg", "")})
+            size = res.get("plate_size_m")
+            # 옛 데모(새 옵션을 무시한 실행)는 plate_size_m 이 없다
+            if (size is None or abs(size[2] * 1e3 - meta["thickness_mm"]) > 1e-6
+                    or abs(res.get("grasp_rx_deg_cmd", float("nan")) - meta["rx_cmd_deg"]) > 1e-6):
+                base["status"] = "config_mismatch"
         for ph in PHASES:
             sm = A.samples_from_log(logp, s0, phases=(ph,), min_contact=0, last_only=True)
             if not len(sm["t"]):
                 continue
             n_c = int(((sm["dp"][0] > A.CONTACT_EPS) & (sm["dn"][0] > A.CONTACT_EPS)).sum())
             r = {**base, "phase": ph, "n_contact_both": n_c, "jaw_shift_p_mm": round(sm["sp"][0] * 1e3, 3), "jaw_shift_n_mm": round(sm["sn"][0] * 1e3, 3)}
-            if n_c < 3:
+            if base["status"] != "ok":
+                pass
+            elif n_c < 3:
                 r["status"] = "no_grasp"                      # 두 jaw 에 3 핀 미만: 판을 못 잡았거나 놓침
-            elif net is not None:
+            if net is not None and r["status"] in ("ok",):
                 p = net.forward(sm["X"])[0]
                 r.update({"ai_" + k: round(float(v), 3) for k, v in zip(A.TARGETS, p)})
             if sm["Y"] is not None:
                 r.update({"gt_" + k: round(float(v), 3) for k, v in zip(A.TARGETS, sm["Y"][0])})
+                bad = out_of_range({k: float(v) for k, v in zip(A.TARGETS, sm["Y"][0])}, net)
+                if bad and r["status"] == "ok":
+                    r["status"] = "out_of_range"
+                    r["out_of_range"] = ",".join(bad)
             rows.append(r)
     return rows
 
@@ -93,17 +116,19 @@ def collect(tags, net, s0):
 def summarize(rows):
     """phase 별 RMSE (AI − GT). 잡힌(status ok) 실행만."""
     out = {"n_runs": len({r["tag"] for r in rows}), "n_no_log": len({r["tag"] for r in rows if r["status"] == "no_log"}),
-           "n_lifted": len({r["tag"] for r in rows if str(r.get("plate_lifted")) == "True"}), "by_phase": {}}
+           "n_lifted": len({r["tag"] for r in rows if str(r.get("plate_lifted")) == "True"}),
+           "n_config_mismatch": len({r["tag"] for r in rows if r["status"] == "config_mismatch"}), "by_phase": {}}
     for ph in PHASES:
         sel = [r for r in rows if r.get("phase") == ph and r["status"] == "ok" and "ai_rx_deg" in r and "gt_rx_deg" in r]
         ng = len([r for r in rows if r.get("phase") == ph and r["status"] == "no_grasp"])
+        no = len([r for r in rows if r.get("phase") == ph and r["status"] == "out_of_range"])
         if not sel:
-            out["by_phase"][ph] = {"n": 0, "n_no_grasp": ng}
+            out["by_phase"][ph] = {"n": 0, "n_no_grasp": ng, "n_out_of_range": no}
             continue
         e = {k: np.array([r["ai_" + k] - r["gt_" + k] for r in sel]) for k in A.TARGETS}
         cmd = np.array([r["rx_cmd_deg"] for r in sel])
         gt = np.array([r["gt_rx_deg"] for r in sel])
-        out["by_phase"][ph] = {"n": len(sel), "n_no_grasp": ng,
+        out["by_phase"][ph] = {"n": len(sel), "n_no_grasp": ng, "n_out_of_range": no,
                                "rmse": {k: float(np.sqrt(np.mean(v ** 2))) for k, v in e.items()},
                                "max_abs": {k: float(np.abs(v).max()) for k, v in e.items()},
                                "gt_rx_minus_cmd_rmse_deg": float(np.sqrt(np.mean((gt - cmd) ** 2)))}
@@ -116,7 +141,7 @@ def plot(rows, path, title):
     import matplotlib.pyplot as plt
     fig, axs = plt.subplots(1, len(PHASES), figsize=(4.6 * len(PHASES), 4.3), squeeze=False)
     for ax, ph in zip(axs[0], PHASES):
-        sel = [r for r in rows if r.get("phase") == ph and "ai_rx_deg" in r and "gt_rx_deg" in r]
+        sel = [r for r in rows if r.get("phase") == ph and r["status"] == "ok" and "ai_rx_deg" in r and "gt_rx_deg" in r]
         ax.plot([-35, 35], [-35, 35], "k-", lw=0.8)
         if sel:
             combos = sorted({(r["thickness_mm"], r["squeeze_mm"]) for r in sel})
@@ -132,6 +157,40 @@ def plot(rows, path, title):
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def check_mount(a):
+    """컨테이너의 --workspace 가 이 리포인지 확인 (서버에는 ~/Desktop/doosan_kos 와 마운트된 worktree ~/doosan_kos 가 따로 있다).
+    아니면 데모가 다른 코드로 돌고 로그도 다른 곳에 쌓이므로 멈춘다."""
+    import uuid
+    name = f".mount_check_{uuid.uuid4().hex[:8]}"
+    host = os.path.join(ROOT, "output", name)
+    os.makedirs(os.path.dirname(host), exist_ok=True)
+    open(host, "w").close()
+    try:
+        rc = subprocess.run(["docker", "exec", a.container, "test", "-f", f"{a.workspace}/output/{name}"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60).returncode
+    except FileNotFoundError:
+        sys.exit("[sweep] docker 가 없다. 컨테이너 안에서 직접 돌리려면 --local_python 을 쓴다")
+    finally:
+        os.remove(host)
+    if rc != 0:
+        sys.exit(f"[sweep] 컨테이너 {a.container} 의 {a.workspace} 가 이 리포({ROOT})가 아니다.\n"
+                 f"        마운트된 리포(서버 기준 ~/doosan_kos)에서 이 스크립트를 실행하거나 --container/--workspace 를 맞춘다.\n"
+                 f"        확인: docker inspect {a.container} | grep -A2 kos_workspace")
+
+
+def kill_in_container(a):
+    """docker exec 를 죽여도 컨테이너 안의 Isaac 은 계속 돈다 → 직접 끝내고 기다린다."""
+    if a.local_python:
+        return
+    subprocess.run(["docker", "exec", a.container, "pkill", "-f", "run_robot_charge_demo.py"], timeout=60)
+    for _ in range(60):
+        if subprocess.run(["docker", "exec", a.container, "pgrep", "-f", "run_robot_charge_demo.py"],
+                          stdout=subprocess.DEVNULL, timeout=60).returncode != 0:
+            return
+        time.sleep(2)
+    subprocess.run(["docker", "exec", a.container, "pkill", "-9", "-f", "run_robot_charge_demo.py"], timeout=60)
 
 
 def main():
@@ -157,7 +216,11 @@ def main():
     combos = list(itertools.product(a.thickness_mm, a.squeeze_mm, a.rx))
     tags = [(tag_of(a.name, t, s, rx), {"thickness_mm": t, "squeeze_mm": s, "rx_cmd_deg": rx}) for t, s, rx in combos]
     out = os.path.join(ROOT, "output", "furnace", "ingot_angle_sweep", a.name)
+    if len({t for t, _ in tags}) != len(tags):
+        sys.exit("[sweep] 조합이 같은 tag 로 겹친다 (rx·두께·닫힘 값 중복). 값을 확인한다")
     runs = []
+    if not a.collect_only and not a.dry_run and not a.local_python:
+        check_mount(a)
     if not a.collect_only:
         for (t, s, rx), (tg, _) in zip(combos, tags):
             cmd = demo_cmd(a, t, s, rx, tg)
@@ -177,6 +240,7 @@ def main():
                     rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, timeout=a.timeout_s).returncode
                 except subprocess.TimeoutExpired:
                     rc = "timeout"
+                    kill_in_container(a)
                 except FileNotFoundError as e:
                     sys.exit(f"[sweep] 실행 파일 없음: {e}. docker 가 없으면 --local_python 을 쓴다")
             runs.append({"tag": tg, "returncode": rc, "seconds": round(time.time() - t0, 1), "cmd": shlex.join(cmd)})
@@ -188,7 +252,7 @@ def main():
     s0 = G.shift_from_opening(cfg["gripper"]["max_opening_m"])
     net = A.GraspAngleNet.load(a.collect_model) if os.path.exists(a.collect_model) else None
     rows = collect(tags, net, s0)
-    cols = ["tag", "thickness_mm", "squeeze_mm", "rx_cmd_deg", "phase", "status", "plate_lifted", "slip_mm", "n_contact_both",
+    cols = ["tag", "thickness_mm", "squeeze_mm", "rx_cmd_deg", "phase", "status", "out_of_range", "plate_lifted", "lean_deg", "slip_mm", "n_contact_both",
             "jaw_shift_p_mm", "jaw_shift_n_mm"] + [p + k for k in A.TARGETS for p in ("ai_", "gt_")]
     with open(os.path.join(out, "summary.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols, restval="")
@@ -202,11 +266,11 @@ def main():
     plot(rows, os.path.join(out, "angle_vs_gt.png"), f"ingot angle sweep '{a.name}': AI vs PhysX GT")
     print(json.dumps(sm, indent=2))
     hold = {r["tag"]: r for r in rows if r.get("phase") == "hold"}
-    print(f"\n{'tag':34s} {'status':9s} lifted  rx_cmd   gt_rx   ai_rx")
+    print(f"\n{'tag':34s} {'status':15s} lifted  lean°  rx_cmd   gt_rx   ai_rx")
     for tg, meta in tags:
         r = hold.get(tg) or next((x for x in rows if x["tag"] == tg), {})
         f = lambda k: f"{r[k]:+7.1f}" if isinstance(r.get(k), (int, float)) else "    -  "  # noqa: E731
-        print(f"{tg:34s} {r.get('status', '?'):9s} {str(r.get('plate_lifted', '')):6s} {meta['rx_cmd_deg']:+7.1f} {f('gt_rx_deg')} {f('ai_rx_deg')}")
+        print(f"{tg:34s} {r.get('status', '?'):15s} {str(r.get('plate_lifted', '')):6s} {f('lean_deg')} {meta['rx_cmd_deg']:+7.1f} {f('gt_rx_deg')} {f('ai_rx_deg')}")
     print("[sweep] saved to", out)
 
 

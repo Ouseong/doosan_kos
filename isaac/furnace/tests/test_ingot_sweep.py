@@ -18,12 +18,12 @@ INS = 0.03
 S0 = G.shift_from_opening(0.067)
 
 
-def write_fake_run(root, tag, rx_deg, seed=0, grasped=True, gt_cols=True, depth_scale=1.0, plate=INGOT):
+def write_fake_run(root, tag, rx_deg, seed=0, grasped=True, gt_cols=True, depth_scale=1.0, plate=INGOT, ry_deg=None):
     """데모와 같은 열 이름의 log.csv + result.json. depth_scale ≠ 1 은 기하 모델과 다른 '물리' 핀을 흉내 낸다."""
     rng = np.random.default_rng(seed)
     d = os.path.join(root, tag)
     os.makedirs(d, exist_ok=True)
-    err = dict(rx=np.deg2rad(rx_deg), ry=np.deg2rad(rng.uniform(-2, 2)), rz=np.deg2rad(rng.uniform(-2, 2)),
+    err = dict(rx=np.deg2rad(rx_deg), ry=np.deg2rad(rng.uniform(-2, 2) if ry_deg is None else ry_deg), rz=np.deg2rad(rng.uniform(-2, 2)),
                dx=rng.uniform(-1e-3, 1e-3), dz=rng.uniform(-5e-3, 5e-3))
     T = G.plate_in_S(plate, INS, err)
     gt = A.offset_from_T(T, plate, INS)
@@ -45,7 +45,8 @@ def write_fake_run(root, tag, rx_deg, seed=0, grasped=True, gt_cols=True, depth_
     with open(os.path.join(d, "log.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader(); w.writerows(rows)
-    json.dump({"plate_size_m": list(plate), "plate_lifted": grasped, "slip_during_transport_mm": 0.1},
+    json.dump({"plate_size_m": list(plate), "plate_lifted": grasped, "slip_during_transport_mm": 0.1,
+               "grasp_rx_deg_cmd": rx_deg, "plate_lean_after_settle_deg": 0.0},
               open(os.path.join(d, "result.json"), "w"))
     return gt
 
@@ -75,9 +76,15 @@ def test_sweep_collect_and_summarize(tmp_path, monkeypatch):
     write_fake_run(str(tmp_path), "t_fail", 0.0, grasped=False)
     tags.append(("t_fail", {"thickness_mm": 1.0, "squeeze_mm": 3.0, "rx_cmd_deg": 0.0}))
     tags.append(("t_missing", {"thickness_mm": 1.0, "squeeze_mm": 3.0, "rx_cmd_deg": 10.0}))
+    write_fake_run(str(tmp_path), "t_tilted", 0.0, ry_deg=12.0)                       # 랙에서 기운 판
+    tags.append(("t_tilted", {"thickness_mm": 1.0, "squeeze_mm": 3.0, "rx_cmd_deg": 0.0}))
+    write_fake_run(str(tmp_path), "t_oldcode", 0.0)                                   # 새 옵션을 무시한 실행 흉내
+    tags.append(("t_oldcode", {"thickness_mm": 1.0, "squeeze_mm": 3.0, "rx_cmd_deg": 15.0}))
     rows = SW.collect(tags, A.GraspAngleNet.load(), S0)
     sm = SW.summarize(rows)
-    assert sm["n_runs"] == 5 and sm["n_no_log"] == 1 and sm["n_lifted"] == 3
+    assert sm["n_runs"] == 7 and sm["n_no_log"] == 1 and sm["n_lifted"] == 5 and sm["n_config_mismatch"] == 1
+    assert {r["status"] for r in rows if r["tag"] == "t_tilted"} == {"out_of_range"}
+    assert sm["by_phase"]["hold"]["n_out_of_range"] == 1
     h = sm["by_phase"]["hold"]
     assert h["n"] == 3 and h["n_no_grasp"] == 1
     assert h["rmse"]["rx_deg"] < 10.0 and h["gt_rx_minus_cmd_rmse_deg"] < 1e-6
@@ -93,7 +100,8 @@ def test_sweep_command():
     a = argparse.Namespace(workspace="/kos_workspace", local_python=None, pin_k=5000.0, angle_model=None,
                            extra="--plate_contact_offset_mm 0.5", gpu="1", container="furnace_kos")
     tg = SW.tag_of("rx_sweep", 1.0, 3.0, -10.0)
-    assert tg == "rx_sweep_t1_s3_rx-10"
+    assert tg == "rx_sweep_t1_s3_rx-10.0"
+    assert SW.tag_of("x", 1, 3, 3.0) != SW.tag_of("x", 1, 3, 3.4)
     c = SW.demo_cmd(a, 1.0, 3.0, -10.0, tg)
     assert c[:5] == ["docker", "exec", "-e", "CUDA_VISIBLE_DEVICES=1", "furnace_kos"]
     for flag, val in (("--overlay", "/kos_workspace/isaac/furnace/config/ingot.yaml"), ("--grasp_rx_deg", "-10"),
