@@ -1,0 +1,24 @@
+# 잉곳 판 (A4 크기 210 × 297 × 1 mm). default.yaml 위에 덮어쓴다 (--overlay config/ingot.yaml).
+# size_m = [긴 변 L, 짧은 변 W, 두께 t]. 긴 변 가장자리를 두께 방향으로 끼워 잡는다.
+plate:
+  name: ingot_plate
+  size_m: [0.297, 0.210, 0.001]        # source: confirmed (과제 지정 치수)
+  density_index: 0                     # 2700 kg/m3 후보 → 0.168 kg. source: assumed (재질 미확정)
+
+grasp:
+  insert_depth_m: 0.030                # source: assumed (default 와 같음)
+  # 1 mm 판은 opening 0 (핀 끝 간격 2 mm) 으로는 닿지 않는다. 닫을 때 핀 끝을 판 면에서 이만큼 더 넣는다.
+  squeeze_m: 0.003                     # source: assumed (jaw 최대 힘 150 N 에서 실제 값은 힘 평형으로 정해짐)
+
+angle_ai:                    # train_grasp_angle.py 합성 데이터 범위 (± 균일)
+  rx_deg: 30.0
+  ry_deg: 5.0
+  rz_deg: 5.0
+  dx_mm: 2.0
+  dy_mm: 20.0
+  dz_mm: 10.0
+  n_train: 60000
+  n_val: 5000
+  n_test: 5000
+  seed: 20261202
+  hidden: [256, 128, 64]

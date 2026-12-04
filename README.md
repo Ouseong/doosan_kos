@@ -511,6 +511,27 @@ CUDA_VISIBLE_DEVICES=1 ~/venvs/furnace_newton/bin/python isaac/furnace/run_splas
 docker exec -e DISPLAY=:1 -e CUDA_VISIBLE_DEVICES=2 furnace_kos /isaac-sim/python.sh /kos_workspace/isaac/furnace/run_robot_charge_demo.py --pin_k 5000 --tag charge_gui --drop_height 0.06 --drop_offset 0.25 --release --splash_npz /kos_workspace/output/furnace/splash_cases/robot_charge_trajectory.npz --keep_open
 ```
 
+### 잉곳 판 파지 각도 AI (핀 히트맵 → 각도)
+
+잉곳 판 210 × 297 × 1 mm (`config/ingot.yaml`) 를 여러 각도로 잡은 합성 핀 히트맵으로 MLP 를 학습하고, 잡았을 때 각도(rx 가장자리 각도, ry·rz 법선 기울기)와 삽입 깊이를 낸다. 해석식 `grasp_estimator.py` 가 관측 불가로 둔 rx 를 채운다. 추론은 numpy 만 쓴다.
+
+- 학습 데이터는 기하 접촉 모델(`sim/grasp_angle_net.py`)이며 **PhysX 핀·실물 Hall 센서 데이터는 아직 쓰지 않았다.** Isaac 에서의 정확도는 아래 3) 으로 확인해야 한다
+- 합성 시험셋 5,000 건 RMSE: rx 4.7° (사전값 17.1°, 해석식 경계 기울기 5.3°), ry 0.33°, rz 0.25°, 삽입 깊이 2.9 mm. rx 는 핀 피치 12 mm 의 접촉 경계 양자화가 한계 (`output/furnace/grasp_angle_ai/metrics.json`)
+- 1 mm 판은 opening 0 (핀 끝 간격 2 mm) 으로는 닿지 않아, `grasp.squeeze_m` 만큼 jaw 를 더 닫는다 [가정값 3 mm]
+
+```bash
+# 1) 학습 (CPU 약 20 s, scikit-learn 필요) → isaac/furnace/models/grasp_angle_ingot.npz
+~/venvs/furnace_newton/bin/pip install scikit-learn matplotlib
+~/venvs/furnace_newton/bin/python isaac/furnace/train_grasp_angle.py
+~/venvs/furnace_newton/bin/python -m pytest isaac/furnace/tests
+# 2) 합성 파지 한 건의 히트맵·각도 확인 (Isaac 불필요)
+~/venvs/furnace_newton/bin/python isaac/furnace/run_grasp_heatmap.py --synthetic --rx 15 --ry 2 --rz -1
+# 3) Isaac 데모: 잉곳 판을 그리퍼를 rx 만큼 돌려 잡는다. phase 마다 "angle AI ... | GT ..." 를 출력하고 heatmap_{close,lift,hold}.png 저장
+docker exec -e CUDA_VISIBLE_DEVICES=1 furnace_kos /isaac-sim/python.sh /kos_workspace/isaac/furnace/run_robot_charge_demo.py --headless --pin_k 5000 --overlay /kos_workspace/isaac/furnace/config/ingot.yaml --grasp_rx_deg 15 --tag ingot_rx15
+# 4) 저장된 로그에서 히트맵 다시 만들기
+~/venvs/furnace_newton/bin/python isaac/furnace/run_grasp_heatmap.py --log output/furnace/robot_charge_demo/ingot_rx15/log.csv
+```
+
 ---
 
 ## 라이선스 / 기여

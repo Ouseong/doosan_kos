@@ -38,6 +38,10 @@ ap.add_argument("--keep_open", action="store_true", help="GUI: 데모 끝난 뒤
 ap.add_argument("--frames_every", type=int, default=0, help="N 스텝마다 three_quarter/contact 프레임 PNG (0=끔)")
 ap.add_argument("--grasp_err", type=float, nargs=3, default=[0.0, 0.0, 0.0],
                 help="랙 위 판 초기 위치 오차 (S 기준 dx, dz, ry_deg) — 파지 오차 생성용")
+ap.add_argument("--overlay", default=None, help="default.yaml 위에 덮어쓸 설정 (예: config/ingot.yaml = 잉곳 판 210×297×1 mm)")
+ap.add_argument("--grasp_rx_deg", type=float, default=0.0,
+                help="그리퍼를 판 면 안에서 이 각도만큼 돌려 잡는다 (판 가장자리 각도 rx). 각도 추정 시험용")
+ap.add_argument("--angle_model", default=None, help="파지 각도 AI 모델 npz (기본 isaac/furnace/models/grasp_angle_ingot.npz)")
 args, _ = ap.parse_known_args()
 
 from isaacsim import SimulationApp  # noqa: E402
@@ -62,6 +66,9 @@ from grasp_geometry import (MOUNT_SPACER, PIN_HALF, PIN_YZ, gripper_S_from_link6
 from m1013_kinematics import M1013, make_T  # noqa: E402
 
 cfg = yaml.safe_load(open(args.config))
+if args.overlay:
+    for _k, _v in (yaml.safe_load(open(args.overlay)) or {}).items():
+        cfg.setdefault(_k, {}).update(_v)
 lay, gcf, pcf = cfg["layout"], cfg["gripper"], cfg["plate"]
 out = os.path.join(ROOT, "output", "furnace", "robot_charge_demo", args.tag)
 os.makedirs(out, exist_ok=True)
@@ -140,7 +147,7 @@ for k, (cx, cy, cz, sx, sy, sz) in enumerate([(rx, ry, rack_h - 0.02, 0.9, 0.5, 
 
 # ── 경로 웨이포인트 (IK) ──────────────────────────────────────────────────────────
 insert = cfg["grasp"]["insert_depth_m"]
-T_SP = plate_in_S(pcf["size_m"], insert)
+T_SP = plate_in_S(pcf["size_m"], insert, {"rx": np.deg2rad(args.grasp_rx_deg)} if args.grasp_rx_deg else None)
 
 
 def S_target(T_WP, lift=0.0):
@@ -231,6 +238,10 @@ link6_path = "/World/m1013/link_6"
 joint("fixed", G + "/mount", link6_path, G + "/Body", T_W6, body_T, body_T)
 
 s0 = shift_from_opening(gcf["max_opening_m"])
+# 닫힘 목표: 기본은 opening 0 (핀 끝 간격 2 mm). 얇은 판(grasp.squeeze_m 지정)은 핀 끝을 판 면에서 squeeze 만큼 더 넣는다
+s_closed = shift_from_opening(0.0)
+if "squeeze_m" in cfg["grasp"]:
+    s_closed = min(s_closed, t_ / 2 - cfg["grasp"]["squeeze_m"])
 JAW_DRIVE = {"stiffness": 2.0e5, "damping": 2.0e3, "max_force": 150.0}    # max_force: [가정] 모터 파지력 상한
 PIN_DRIVE = {"stiffness": args.pin_k or gcf["pin_spring_k"], "damping": gcf["pin_damping"]}
 stroke = gcf["pin_stroke_m"]
@@ -292,7 +303,7 @@ ctrl = robot.get_articulation_controller()
 def set_targets(q_arm, opening):
     tgt = robot.get_joint_positions().copy()
     tgt[idx_robot] = q_arm
-    s = shift_from_opening(opening) - s0                  # jaw joint = 초기(열림) 위치 기준 이동량
+    s = (shift_from_opening(opening) if opening > 0 else s_closed) - s0   # jaw joint = 초기(열림) 위치 기준 이동량
     tgt[idx_jaw] = [s, -s]
     tgt[idx_pin] = 0.0
     ctrl.apply_action(ArticulationAction(joint_positions=tgt))
@@ -367,6 +378,26 @@ def capture_release():
     print("[demo] release state", json.dumps({k: (np.round(v, 4).tolist() if isinstance(v, list) else v)
                                               for k, v in st.items() if k in ("t_release", "pos", "lin_vel")}), flush=True)
     return st
+# ── 파지 각도 AI (핀 변위 → rx, ry, rz). 모델이 이 판 치수로 학습된 것일 때만 쓴다 ─────────────────
+import grasp_angle_net as GA  # noqa: E402
+
+angle_net = None
+try:
+    angle_net = GA.GraspAngleNet.load(args.angle_model or GA.DEFAULT_MODEL)
+    if not np.allclose(angle_net.meta.get("plate_size_m", []), pcf["size_m"]):
+        print(f"[demo] angle AI 끔: 모델 판 {angle_net.meta.get('plate_size_m')} != 설정 판 {pcf['size_m']}")
+        angle_net = None
+except Exception as _e:  # noqa: BLE001
+    print("[demo] angle AI 모델 없음:", _e)
+
+
+def quat_R(qw):
+    w, x, y, z = (float(v) for v in qw)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
 rows = []
 attached = None
 t = 0.0
@@ -436,6 +467,13 @@ for phase, a, b, dur, opening in plan:
                  "gt_plate_qw": float(quat[0]), "gt_plate_qx": float(quat[1]), "gt_plate_qy": float(quat[2]),
                  "gt_plate_qz": float(quat[3]),
                  "gt_plate_in_S_x": float(rel[0]), "gt_plate_in_S_y": float(rel[1]), "gt_plate_in_S_z": float(rel[2])}
+            T_SP_now = make_T(rel, Rb.T @ quat_R(quat))        # 판의 S 내 자세 → 명목 파지 대비 오차 (평가용 GT)
+            r.update({"gt_" + _k: _v for _k, _v in GA.offset_from_T(T_SP_now, pcf["size_m"], insert).items()})
+            if angle_net is not None:
+                _p = angle_net.predict([r[f"pin_p{i:02d}"] for i in range(25)], [r[f"pin_n{i:02d}"] for i in range(25)],
+                                       s0 + r["jaw_p"], s0 - r["jaw_n"])
+                r.update({"ai_" + _k: _p[_k] for _k in GA.TARGETS})
+                r["ai_ok"] = int(_p["ok"])
             rows.append(r)
         if cams and k % args.frames_every == 0:
             for nm, cam in cams.items():
@@ -448,10 +486,28 @@ for phase, a, b, dur, opening in plan:
           f"pins_p={sum(rows[-1][f'pin_p{i:02d}'] > 5e-4 for i in range(25))} "
           f"pins_n={sum(rows[-1][f'pin_n{i:02d}'] > 5e-4 for i in range(25))} "
           f"rel_S=({rows[-1]['gt_plate_in_S_x']*1000:.1f},{rows[-1]['gt_plate_in_S_y']*1000:.1f},{rows[-1]['gt_plate_in_S_z']*1000:.1f})mm", flush=True)
+    if angle_net is not None and phase not in ("settle", "approach"):
+        _r = rows[-1]
+        print(f"[demo]   angle AI rx={_r['ai_rx_deg']:+.1f} ry={_r['ai_ry_deg']:+.1f} rz={_r['ai_rz_deg']:+.1f} deg (ok={_r['ai_ok']})"
+              f"  | GT rx={_r['gt_rx_deg']:+.1f} ry={_r['gt_ry_deg']:+.1f} rz={_r['gt_rz_deg']:+.1f} deg", flush=True)
 
 with open(os.path.join(out, "log.csv"), "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
     w.writeheader(); w.writerows(rows)
+
+# 핀 히트맵 + 추정 각도 그림 (close / lift / hold 의 마지막 표본). 실패해도 데모 결과는 남긴다
+if angle_net is not None:
+    try:
+        import pin_heatmap as PH  # noqa: E402
+        for _ph in ("close", "lift", "hold"):
+            _r = [x for x in rows if x["phase"] == _ph][-1]
+            PH.save(os.path.join(out, f"heatmap_{_ph}.png"),
+                    [_r[f"pin_p{i:02d}"] for i in range(25)], [_r[f"pin_n{i:02d}"] for i in range(25)], insert,
+                    pred={_k: _r["ai_" + _k] for _k in GA.TARGETS},
+                    gt={_k: _r["gt_" + _k] for _k in ("rx_deg", "ry_deg", "rz_deg", "dz_mm")},
+                    title=f"robot_charge_demo/{args.tag}  phase={_ph}  t={_r['t']} s", stroke=stroke)
+    except Exception as _e:  # noqa: BLE001
+        print("[demo] heatmap 저장 실패 (run_grasp_heatmap.py --log 로 다시 만들 수 있음):", _e)
 
 # 판정: 들어 올린 뒤 판이 그리퍼를 따라왔는가 (판 z 상승, S 기준 상대 위치 변화)
 def at(phase):
@@ -464,7 +520,12 @@ rel_hold = np.array([[r[f"gt_plate_in_S_{c}"] for c in "xyz"] for r in at("hold"
 res = {"grasp_method": "fixed-joint attach after contact (fallback)" if args.attach_fallback else "friction (pin springs + jaw force)",
        "physics": "PhysX (Isaac Sim 5.1), dt=1/240", "robot_drive": ROBOT_DRIVE, "jaw_drive": JAW_DRIVE, "pin_drive": PIN_DRIVE,
        "pin_stroke_m": stroke, "plate_mass_kg": rho * L_ * W_ * t_, "plate_density_candidate": rho,
-       "ik": ik_report, "articulation_dofs": int(robot.num_dof),
+       "ik": ik_report, "overlay": args.overlay, "plate_size_m": list(pcf["size_m"]), "grasp_rx_deg_cmd": args.grasp_rx_deg,
+       "jaw_closed_shift_m": float(s_closed),
+       "angle_ai": None if angle_net is None else {
+           _ph: {**{_k: [x for x in rows if x["phase"] == _ph][-1]["ai_" + _k] for _k in GA.TARGETS},
+                 **{"gt_" + _k: [x for x in rows if x["phase"] == _ph][-1]["gt_" + _k] for _k in ("rx_deg", "ry_deg", "rz_deg")}}
+           for _ph in ("close", "lift", "hold")}, "articulation_dofs": int(robot.num_dof),
        "plate_z_rack": float(z_rack), "plate_z_end": rows[-1]["gt_plate_z"],
        "plate_lifted": bool(at("hold")[-1]["gt_plate_z"] > z_rack + 0.2),
        "released": release_t is not None, "drop_height_m": args.drop_height, "drop_offset_m": args.drop_offset,
