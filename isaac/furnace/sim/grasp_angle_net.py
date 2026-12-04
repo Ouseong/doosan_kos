@@ -169,3 +169,34 @@ def offset_from_T(T_SP, plate_size, insert_depth):
     rx, ry, rz = angles_from_T(O)
     return {"rx_deg": rx, "ry_deg": ry, "rz_deg": rz,
             "dx_mm": float(O[0, 3] * 1e3), "dy_mm": float(O[1, 3] * 1e3), "dz_mm": float(O[2, 3] * 1e3)}
+
+
+# ── robot_charge_demo 로그 → 관측·GT 표본 ─────────────────────────────────────────
+GRASP_PHASES = ("close", "lift", "transit", "lower", "descend", "hold")
+
+
+def samples_from_log(path, s0, phases=GRASP_PHASES, min_contact=3, last_only=False):
+    """log.csv → dict(X(n,102), Y(n,5)=TARGETS 또는 None, dp, dn, sp, sn, phase, t).
+    s0 = shift_from_opening(max_opening) (데모의 jaw joint 원점). 두 jaw 모두 min_contact 개 이상 닿은 행만 쓴다.
+    gt_* 열이 없는 옛 로그는 Y=None. last_only 면 phase 마다 마지막 행만."""
+    import csv
+    rows = [r for r in csv.DictReader(open(path)) if r["phase"] in phases]
+    if last_only:
+        rows = [[r for r in rows if r["phase"] == ph][-1] for ph in phases if any(r["phase"] == ph for r in rows)]
+    has_gt = bool(rows) and "gt_rx_deg" in rows[0]
+    out = {k: [] for k in ("X", "Y", "dp", "dn", "sp", "sn", "phase", "t")}
+    for r in rows:
+        dp = np.array([float(r[f"pin_p{i:02d}"]) for i in range(25)])
+        dn = np.array([float(r[f"pin_n{i:02d}"]) for i in range(25)])
+        if ((dp > CONTACT_EPS) & (dn > CONTACT_EPS)).sum() < min_contact:
+            continue
+        sp, sn = s0 + float(r["jaw_p"]), s0 - float(r["jaw_n"])
+        out["X"].append(features(dp, dn, sp, sn))
+        if has_gt:
+            out["Y"].append([float(r["gt_" + k]) for k in TARGETS])
+        for k, v in (("dp", dp), ("dn", dn), ("sp", sp), ("sn", sn), ("phase", r["phase"]), ("t", float(r["t"]))):
+            out[k].append(v)
+    n = len(out["t"])
+    return {"X": np.array(out["X"]).reshape(n, 102), "Y": np.array(out["Y"]).reshape(n, len(TARGETS)) if has_gt else None,
+            "dp": np.array(out["dp"]).reshape(n, 25), "dn": np.array(out["dn"]).reshape(n, 25),
+            "sp": np.array(out["sp"]), "sn": np.array(out["sn"]), "phase": out["phase"], "t": np.array(out["t"])}

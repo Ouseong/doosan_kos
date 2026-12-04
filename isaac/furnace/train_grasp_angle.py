@@ -35,6 +35,27 @@ def load_cfg(overlay):
     return cfg
 
 
+def fit_net(X, Y, hidden, seed, meta, quick=False):
+    """표준화 + MLP 학습 → (GraspAngleNet, epoch 수). finetune_grasp_angle_physx.py 도 같이 쓴다."""
+    from sklearn.neural_network import MLPRegressor
+    xm, xs = X.mean(0), X.std(0) + 1e-6
+    ym, ys = Y.mean(0), Y.std(0) + 1e-9
+    mlp = MLPRegressor(hidden_layer_sizes=tuple(hidden), activation="relu", solver="adam", alpha=1e-5,
+                       batch_size=256, learning_rate_init=1e-3, max_iter=15 if quick else 300,
+                       early_stopping=True, validation_fraction=0.08, n_iter_no_change=30,
+                       random_state=seed, verbose=False)
+    mlp.fit((X - xm) / xs, (Y - ym) / ys)
+    net = A.GraspAngleNet([w.astype(np.float32) for w in mlp.coefs_], [b.astype(np.float32) for b in mlp.intercepts_],
+                          xm.astype(np.float32), xs.astype(np.float32), ym.astype(np.float32), ys.astype(np.float32), meta)
+    return net, int(mlp.n_iter_)
+
+
+def rmse_table(P, Y):
+    e = P - Y
+    return {k: {"rmse": float(np.sqrt(np.mean(e[:, i] ** 2))), "mae": float(np.mean(np.abs(e[:, i]))),
+                "max_abs": float(np.abs(e[:, i]).max())} for i, k in enumerate(A.TARGETS)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--overlay", default=os.path.join(HERE, "config", "ingot.yaml"))
@@ -43,8 +64,6 @@ def main():
     ap.add_argument("--n_train", type=int, default=None)
     ap.add_argument("--quick", action="store_true", help="반복 수를 줄인다 (동작 확인용)")
     a = ap.parse_args()
-    from sklearn.neural_network import MLPRegressor
-
     cfg = load_cfg(a.overlay)
     ac = cfg["angle_ai"]
     PS, INS = tuple(cfg["plate"]["size_m"]), cfg["grasp"]["insert_depth_m"]
@@ -60,20 +79,12 @@ def main():
     Xte, Yte, aux = A.sample_grasps(ac["n_test"], PS, INS, np.random.default_rng(ac["seed"] + 2), ranges, stroke)
     t_data = time.time() - t0
 
-    xm, xs = Xtr.mean(0), Xtr.std(0) + 1e-6
-    ym, ys = Ytr.mean(0), Ytr.std(0) + 1e-9
     t0 = time.time()
-    mlp = MLPRegressor(hidden_layer_sizes=tuple(ac["hidden"]), activation="relu", solver="adam", alpha=1e-5,
-                       batch_size=256, learning_rate_init=1e-3, max_iter=15 if a.quick else 300,
-                       early_stopping=True, validation_fraction=0.08, n_iter_no_change=30,
-                       random_state=ac["seed"], verbose=False)
-    mlp.fit((Xtr - xm) / xs, (Ytr - ym) / ys)
-    t_fit = time.time() - t0
     meta = {"name": "grasp_angle_net/ingot", "targets": list(A.TARGETS), "plate_size_m": list(PS), "insert_depth_m": INS,
             "ranges": ranges, "n_train": n_train, "hidden": list(ac["hidden"]), "seed": ac["seed"],
             "observation": "geometric contact-depth model (not PhysX)", "features": "depth50[mm]+contact50+jaw_shift2[mm]"}
-    net = A.GraspAngleNet([w.astype(np.float32) for w in mlp.coefs_], [b.astype(np.float32) for b in mlp.intercepts_],
-                          xm.astype(np.float32), xs.astype(np.float32), ym.astype(np.float32), ys.astype(np.float32), meta)
+    net, n_epochs = fit_net(Xtr, Ytr, ac["hidden"], ac["seed"], meta, quick=a.quick)
+    t_fit = time.time() - t0
     net.save(a.model)
     net = A.GraspAngleNet.load(a.model)                     # 저장한 파일로 평가 (배포 경로 그대로)
 
@@ -96,7 +107,7 @@ def main():
     bins = [(0, 10), (10, 20), (20, 30.01)]
     rep = {"model": os.path.relpath(a.model, ROOT), "meta": meta,
            "n": {"train": n_train, "val": ac["n_val"], "test": ac["n_test"]},
-           "time_s": {"data": round(t_data, 1), "fit": round(t_fit, 1)}, "epochs": int(mlp.n_iter_),
+           "time_s": {"data": round(t_data, 1), "fit": round(t_fit, 1)}, "epochs": n_epochs,
            "val": table(net.forward(Xva), Yva), "test": table(Pte, Yte),
            "test_baseline_prior0": table(np.zeros_like(Yte), Yte),
            "test_baseline_analytic": {"n_ok": int(ok.sum()), "table": table(Pan[ok], Yte[ok]),

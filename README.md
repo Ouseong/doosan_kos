@@ -532,6 +532,28 @@ docker exec -e CUDA_VISIBLE_DEVICES=1 furnace_kos /isaac-sim/python.sh /kos_work
 ~/venvs/furnace_newton/bin/python isaac/furnace/run_grasp_heatmap.py --log output/furnace/robot_charge_demo/ingot_rx15/log.csv
 ```
 
+서버에서 한 번에 돌리기 (호스트에서 실행, 데모는 컨테이너 안에서 순서대로 돈다. 이미 log.csv 가 있는 조합은 건너뜀):
+
+```bash
+PY=~/venvs/furnace_newton/bin/python
+# a) 명령만 확인 → 한 건으로 1 mm 판이 잡히는지 확인 (summary 의 status 가 ok, lifted True 여야 함)
+$PY isaac/furnace/run_ingot_angle_sweep.py --dry_run
+$PY isaac/furnace/run_ingot_angle_sweep.py --name smoke --rx 0
+# b) 안 잡히면 (status no_grasp / lifted False): 두께·추가 닫힘 조합 비교, 그래도 안 되면 접촉 오프셋이나 부착 대안
+$PY isaac/furnace/run_ingot_angle_sweep.py --name thin --rx 0 --thickness_mm 1 2 3 --squeeze_mm 2 3 4
+$PY isaac/furnace/run_ingot_angle_sweep.py --name thin_co --rx 0 --extra "--plate_contact_offset_mm 0.5"
+$PY isaac/furnace/run_ingot_angle_sweep.py --name thin_attach --rx 0 --extra "--attach_fallback"
+# c) 각도 스윕 (rx −30…+30, 10° 간격) → output/furnace/ingot_angle_sweep/rx_sweep/{summary.csv, summary.json, angle_vs_gt.png}
+$PY isaac/furnace/run_ingot_angle_sweep.py --name rx_sweep            # b 에서 고른 값이 있으면 --thickness_mm, --squeeze_mm 추가
+# d) AI 오차가 크면: PhysX 로그를 섞어 재학습 (실행 단위로 시험셋 분리) → 새 모델로 재집계
+$PY isaac/furnace/finetune_grasp_angle_physx.py --tag_prefix rx_sweep
+$PY isaac/furnace/run_ingot_angle_sweep.py --name rx_sweep --collect_only --collect_model isaac/furnace/models/grasp_angle_ingot_physx.npz
+```
+
+- 스윕 집계는 로그의 핀 변위로 AI 각도를 다시 계산하므로 Isaac 없이(`--collect_only`) 어디서나 된다
+- 재학습은 잡힌 잉곳 실행 3 개 이상이 필요하다. 스윕 7 건이면 시험 실행이 2 건뿐이라 수치는 참고용이다 — 각도를 더 촘촘히(`--rx` 에 5° 간격) 돌리면 낫다
+- `--plate_t_mm`, `--squeeze_mm`, `--plate_contact_offset_mm` 과 위 스크립트는 가짜 로그로만 시험했다 (Isaac 미실행)
+
 ---
 
 ## 라이선스 / 기여

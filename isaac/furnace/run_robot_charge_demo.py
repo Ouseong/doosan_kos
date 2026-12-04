@@ -41,6 +41,10 @@ ap.add_argument("--grasp_err", type=float, nargs=3, default=[0.0, 0.0, 0.0],
 ap.add_argument("--overlay", default=None, help="default.yaml 위에 덮어쓸 설정 (예: config/ingot.yaml = 잉곳 판 210×297×1 mm)")
 ap.add_argument("--grasp_rx_deg", type=float, default=0.0,
                 help="그리퍼를 판 면 안에서 이 각도만큼 돌려 잡는다 (판 가장자리 각도 rx). 각도 추정 시험용")
+ap.add_argument("--plate_t_mm", type=float, default=None, help="판 두께 덮어쓰기 [mm] (얇은 판이 PhysX 에서 안 잡힐 때 1·2·3 비교용)")
+ap.add_argument("--squeeze_mm", type=float, default=None, help="grasp.squeeze_m 덮어쓰기 [mm]: 닫을 때 핀 끝을 판 면에서 더 넣는 양")
+ap.add_argument("--plate_contact_offset_mm", type=float, default=None,
+                help="판 collider 의 PhysX contactOffset [mm] (restOffset 0). 얇은 판 관통 시 시도. 없으면 PhysX 기본값")
 ap.add_argument("--angle_model", default=None, help="파지 각도 AI 모델 npz (기본 isaac/furnace/models/grasp_angle_ingot.npz)")
 args, _ = ap.parse_known_args()
 
@@ -69,6 +73,10 @@ cfg = yaml.safe_load(open(args.config))
 if args.overlay:
     for _k, _v in (yaml.safe_load(open(args.overlay)) or {}).items():
         cfg.setdefault(_k, {}).update(_v)
+if args.plate_t_mm is not None:
+    cfg["plate"]["size_m"] = list(cfg["plate"]["size_m"][:2]) + [args.plate_t_mm * 1e-3]
+if args.squeeze_mm is not None:
+    cfg["grasp"]["squeeze_m"] = args.squeeze_mm * 1e-3
 lay, gcf, pcf = cfg["layout"], cfg["gripper"], cfg["plate"]
 out = os.path.join(ROOT, "output", "furnace", "robot_charge_demo", args.tag)
 os.makedirs(out, exist_ok=True)
@@ -136,6 +144,10 @@ from pxr import UsdShade  # noqa: E402
 UsdShade.MaterialBindingAPI.Apply(pl.GetPrim()).Bind(UsdShade.Material(stage.GetPrimAtPath("/World/PhysMat/plate")),
                                                    UsdShade.Tokens.weakerThanDescendants, "physics")
 PhysxSchema.PhysxRigidBodyAPI.Apply(pl.GetPrim()).CreateEnableCCDAttr(True)
+if args.plate_contact_offset_mm is not None:
+    _pc = PhysxSchema.PhysxCollisionAPI.Apply(pl.GetPrim())
+    _pc.CreateContactOffsetAttr(args.plate_contact_offset_mm * 1e-3)
+    _pc.CreateRestOffsetAttr(0.0)
 # 랙 충돌 (factory 의 랙은 시각만): 테이블 + 슬롯 칸막이
 for k, (cx, cy, cz, sx, sy, sz) in enumerate([(rx, ry, rack_h - 0.02, 0.9, 0.5, 0.04)] +
                                              [(rx, ry - 0.2 + 0.1 * j, rack_h + 0.06, 0.8, 0.012, 0.12) for j in range(5)]):
@@ -384,9 +396,13 @@ import grasp_angle_net as GA  # noqa: E402
 angle_net = None
 try:
     angle_net = GA.GraspAngleNet.load(args.angle_model or GA.DEFAULT_MODEL)
-    if not np.allclose(angle_net.meta.get("plate_size_m", []), pcf["size_m"]):
-        print(f"[demo] angle AI 끔: 모델 판 {angle_net.meta.get('plate_size_m')} != 설정 판 {pcf['size_m']}")
+    _mp = angle_net.meta.get("plate_size_m", [0, 0, 0])
+    # 긴 변·짧은 변은 같아야 한다. 두께는 jaw 이동량으로만 들어가므로 3 mm 차이까지는 쓰되 표시한다
+    if not np.allclose(_mp[:2], pcf["size_m"][:2]) or abs(_mp[2] - pcf["size_m"][2]) > 0.003 + 1e-9:
+        print(f"[demo] angle AI 끔: 모델 판 {_mp} != 설정 판 {pcf['size_m']}")
         angle_net = None
+    elif abs(_mp[2] - pcf["size_m"][2]) > 1e-9:
+        print(f"[demo] angle AI: 판 두께 {pcf['size_m'][2]*1e3:.1f} mm 는 학습 두께 {_mp[2]*1e3:.1f} mm 와 다르다 (참고값)")
 except Exception as _e:  # noqa: BLE001
     print("[demo] angle AI 모델 없음:", _e)
 
@@ -522,6 +538,7 @@ res = {"grasp_method": "fixed-joint attach after contact (fallback)" if args.att
        "pin_stroke_m": stroke, "plate_mass_kg": rho * L_ * W_ * t_, "plate_density_candidate": rho,
        "ik": ik_report, "overlay": args.overlay, "plate_size_m": list(pcf["size_m"]), "grasp_rx_deg_cmd": args.grasp_rx_deg,
        "jaw_closed_shift_m": float(s_closed),
+       "squeeze_m": cfg["grasp"].get("squeeze_m"), "plate_contact_offset_mm": args.plate_contact_offset_mm,
        "angle_ai": None if angle_net is None else {
            _ph: {**{_k: [x for x in rows if x["phase"] == _ph][-1]["ai_" + _k] for _k in GA.TARGETS},
                  **{"gt_" + _k: [x for x in rows if x["phase"] == _ph][-1]["gt_" + _k] for _k in ("rx_deg", "ry_deg", "rz_deg")}}
