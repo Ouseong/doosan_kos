@@ -110,3 +110,11 @@ No real-world or Isaac end-to-end validation is claimed. Fluid coefficients,
 robot trajectory and existing server files are unchanged.
 For the optional original bridge observer, `--tactile-ai-model` accepts this
 profile's model path. Do not replace the server's locally modified bridge.
+
+## Grasp location model
+
+`position.py predict INPUT.json` / `position.py watch --input INPUT --output OUTPUT`
+provide axis-wise positions and abstention for server_long_edge. See
+`docs/INGOT_POSITION_MODEL.md` for geometry, integration and evaluation.
+Only 2% of held-out synthetic grasps have both axes accepted; do not describe
+this as general single-grasp localization. Original angle weights are unchanged.

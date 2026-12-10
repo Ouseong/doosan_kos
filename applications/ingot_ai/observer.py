@@ -12,10 +12,10 @@ def atomic_json(path,data):
     temp=path.with_name(path.name+'.tmp');temp.write_text(json.dumps(data,indent=2,allow_nan=False));temp.replace(path)
 
 class AngleObserver:
-    def __init__(self,input_path,output_path,model_path=None):
+    def __init__(self,input_path,output_path,model_path=None,model=None):
         self.input=Path(input_path);self.output=Path(output_path)
         if self.input.resolve()==self.output.resolve():raise ValueError('Input and output paths must differ')
-        self.model=AngleModel(model_path) if model_path else AngleModel()
+        self.model=model if model is not None else (AngleModel(model_path) if model_path else AngleModel())
         self.next_poll=0.;self.last_status=None;self.last_print=0.
 
     def poll(self):
@@ -28,7 +28,7 @@ class AngleObserver:
             result=self.model.estimate(record);result['source_timestamp_unix_s']=record['timestamp_unix_s']
             result['input_source']=record.get('source','unspecified')
         except (OSError,ValueError,KeyError,TypeError) as error:
-            result=dict(status='abstain',reasons=[str(error)],angles_deg=None,robot_command_issued=False)
+            result=dict(status='abstain',reasons=[str(error)],angles_deg=None,position_mm=None,robot_command_issued=False)
         result['timestamp_unix_s']=time.time()
         atomic_json(self.output,result)
         status=(result['status'],tuple(result.get('reasons',[])))

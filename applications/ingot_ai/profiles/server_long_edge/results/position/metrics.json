@@ -1,0 +1,247 @@
+{
+  "training_samples": 30000,
+  "calibration_samples": 4000,
+  "seeds": {
+    "train": 410,
+    "calibration": 411,
+    "test": 412,
+    "stress": 413
+  },
+  "accept_halfwidth_mm": [
+    20,
+    5
+  ],
+  "synthetic_only": true,
+  "isaac_validated": false,
+  "real_world_validated": false,
+  "tests": {
+    "held_out": {
+      "all": {
+        "samples": 3000,
+        "mae_mm": [
+          60.53107038004119,
+          1.5455071086409835
+        ],
+        "p90_abs_mm": [
+          111.64859678020589,
+          3.007349584585134
+        ],
+        "median_distance_mm": 57.542517602124846,
+        "p90_distance_mm": 111.66084581901035,
+        "axis_acceptance": [
+          0.021666666666666667,
+          0.8686666666666667
+        ],
+        "full_acceptance": 0.02,
+        "accepted_samples": 60,
+        "accepted_axis_mae_mm": [
+          1.8623272133976934,
+          1.4556053740619164
+        ],
+        "accepted_mae_mm": [
+          1.891198890840022,
+          1.657265667435237
+        ],
+        "accepted_mean_distance_mm": 2.689505778736536,
+        "interval_coverage": [
+          0.8983333333333333,
+          0.9
+        ]
+      },
+      "near_corner_ground_truth": {
+        "samples": 552,
+        "mae_mm": [
+          65.12114599756632,
+          2.1598073392468895
+        ],
+        "p90_abs_mm": [
+          145.14231102493468,
+          4.244146103206018
+        ],
+        "median_distance_mm": 48.71180639966872,
+        "p90_distance_mm": 145.17917456164133,
+        "axis_acceptance": [
+          0.11775362318840579,
+          0.6721014492753623
+        ],
+        "full_acceptance": 0.10869565217391304,
+        "accepted_samples": 60,
+        "accepted_axis_mae_mm": [
+          1.8623272133976934,
+          1.6712064326998428
+        ],
+        "accepted_mae_mm": [
+          1.891198890840022,
+          1.657265667435237
+        ],
+        "accepted_mean_distance_mm": 2.689505778736536,
+        "interval_coverage": [
+          0.947463768115942,
+          0.875
+        ]
+      },
+      "edge_middle_ground_truth": {
+        "samples": 2448,
+        "mae_mm": [
+          59.49605332903072,
+          1.4069884291906334
+        ],
+        "p90_abs_mm": [
+          106.43318816280872,
+          2.8381929812680813
+        ],
+        "median_distance_mm": 58.03454239136092,
+        "p90_distance_mm": 106.43558549908771,
+        "axis_acceptance": [
+          0.0,
+          0.9129901960784313
+        ],
+        "full_acceptance": 0.0,
+        "accepted_samples": 0,
+        "accepted_axis_mae_mm": [
+          null,
+          1.419816562986001
+        ],
+        "accepted_mae_mm": null,
+        "accepted_mean_distance_mm": null,
+        "interval_coverage": [
+          0.8872549019607843,
+          0.9056372549019608
+        ]
+      }
+    },
+    "noise_shift": {
+      "all": {
+        "samples": 3000,
+        "mae_mm": [
+          62.62650513521078,
+          1.8045408005377763
+        ],
+        "p90_abs_mm": [
+          112.67536018831254,
+          3.632498532308354
+        ],
+        "median_distance_mm": 59.68917939794068,
+        "p90_distance_mm": 112.71777141702508,
+        "axis_acceptance": [
+          0.0026666666666666666,
+          0.6186666666666667
+        ],
+        "full_acceptance": 0.002,
+        "accepted_samples": 6,
+        "accepted_axis_mae_mm": [
+          0.8919846808577887,
+          1.5794115860910851
+        ],
+        "accepted_mae_mm": [
+          0.9032834043136404,
+          1.472964152051448
+        ],
+        "accepted_mean_distance_mm": 1.8167061803229634,
+        "interval_coverage": [
+          0.964,
+          0.9513333333333334
+        ]
+      },
+      "near_corner_ground_truth": {
+        "samples": 586,
+        "mae_mm": [
+          75.45650328097561,
+          2.5815089506612043
+        ],
+        "p90_abs_mm": [
+          148.65965353364646,
+          5.427136751292927
+        ],
+        "median_distance_mm": 72.57908418800444,
+        "p90_distance_mm": 148.94457344566007,
+        "axis_acceptance": [
+          0.013651877133105802,
+          0.43856655290102387
+        ],
+        "full_acceptance": 0.010238907849829351,
+        "accepted_samples": 6,
+        "accepted_axis_mae_mm": [
+          0.8919846808577887,
+          1.9297790878793428
+        ],
+        "accepted_mae_mm": [
+          0.9032834043136404,
+          1.472964152051448
+        ],
+        "accepted_mean_distance_mm": 1.8167061803229634,
+        "interval_coverage": [
+          0.9590443686006825,
+          0.9112627986348123
+        ]
+      },
+      "edge_middle_ground_truth": {
+        "samples": 2414,
+        "mae_mm": [
+          59.51201511308233,
+          1.6159312993064892
+        ],
+        "p90_abs_mm": [
+          107.23758338356033,
+          3.3184502452685893
+        ],
+        "median_distance_mm": 58.583633897334174,
+        "p90_distance_mm": 107.24326086078841,
+        "axis_acceptance": [
+          0.0,
+          0.6623860811930405
+        ],
+        "full_acceptance": 0.0,
+        "accepted_samples": 0,
+        "accepted_axis_mae_mm": [
+          null,
+          1.523098610506606
+        ],
+        "accepted_mae_mm": null,
+        "accepted_mean_distance_mm": null,
+        "interval_coverage": [
+          0.9652029826014913,
+          0.9610604805302403
+        ]
+      }
+    }
+  },
+  "ambiguity_check": {
+    "true_y_pair_mm": [
+      60,
+      -60
+    ],
+    "max_depth_difference_mm": 0.0,
+    "prediction": {
+      "status": "partial",
+      "position_mm": {
+        "along_edge_y": null,
+        "inward_z": 3.3662501070513704
+      },
+      "candidate_position_mm": {
+        "along_edge_y": -11.34600114587004,
+        "inward_z": 3.3662501070513704
+      },
+      "interval_halfwidth_mm": {
+        "along_edge_y": 98.87998925006188,
+        "inward_z": 4.808684343444338
+      },
+      "axis_accepted": {
+        "along_edge_y": false,
+        "inward_z": true
+      },
+      "reasons": [
+        "along_edge_y_uncertain"
+      ],
+      "contact_count": 15,
+      "model_version": "ingot-server-long-edge-position-v1",
+      "synthetic_only": true,
+      "real_world_validated": false,
+      "robot_command_issued": false,
+      "position_definition": "Projection of gripper-frame origin onto plate midplane; y from long-edge midpoint, z inward from near long edge. Not contact centroid.",
+      "interval_note": "Marginal 90% split-conformal intervals under synthetic calibration distribution; not per-frame guarantees."
+    }
+  },
+  "numpy_version": "2.1.3",
+  "sklearn_version": "1.6.1"
+}

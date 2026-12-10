@@ -1,0 +1,27 @@
+{
+  "status": "estimate",
+  "position_mm": {
+    "along_edge_y": 144.27283857496036,
+    "inward_z": -3.2373781425974366
+  },
+  "candidate_position_mm": {
+    "along_edge_y": 144.27283857496036,
+    "inward_z": -3.2373781425974366
+  },
+  "interval_halfwidth_mm": {
+    "along_edge_y": 6.136915381546054,
+    "inward_z": 2.522476215794633
+  },
+  "axis_accepted": {
+    "along_edge_y": true,
+    "inward_z": true
+  },
+  "reasons": [],
+  "contact_count": 6,
+  "model_version": "ingot-server-long-edge-position-v1",
+  "synthetic_only": true,
+  "real_world_validated": false,
+  "robot_command_issued": false,
+  "position_definition": "Projection of gripper-frame origin onto plate midplane; y from long-edge midpoint, z inward from near long edge. Not contact centroid.",
+  "interval_note": "Marginal 90% split-conformal intervals under synthetic calibration distribution; not per-frame guarantees."
+}
