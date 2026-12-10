@@ -1,0 +1,5 @@
+# Separate offline Python environment; do not modify a running Isaac environment.
+numpy
+scipy
+# Evaluation figures only:
+matplotlib

@@ -1,0 +1,11 @@
+{
+  "applications/ingot_ai/geometric_pose.py": "ac51162775395a95b5ac81a4cc57ce7bf0a3f59795ba357c1c646cdcdc2b4395",
+  "applications/ingot_ai/evaluate_geometry.py": "bb2304427b5ae29fbfc3a85263a4f6895a009ae5aba5e37cb7582b4ce9d95777",
+  "applications/ingot_ai/sensor.py": "fd269e4320d3a9849c6e488cec87a2a50f0b013e07b82e27b61e2d24071aab43",
+  "applications/ingot_ai/test_geometry.py": "828578577f35db74fa363f02fa8c62d330c3da1d9ceea42b498dd778dc337c61",
+  "applications/ingot_ai/profiles/server_long_edge/results/geometry/summary.json": "0f5dccadeaea333f27e6368005616a4b5baa46bbd4e5182d9b03918d8e05ec7d",
+  "applications/ingot_ai/profiles/server_long_edge/results/geometry/cases.csv": "efbf2e504d1c9a0c21f39a71b5f62ef5fe605a7a06b4f0f8e5bd9280bde807bc",
+  "applications/ingot_ai/profiles/server_long_edge/results/geometry/inputs.jsonl": "eaa5410790d5f91b90b24d8471eeee59b1973b0395e1107c6a6588feea2c6a8a",
+  "applications/ingot_ai/profiles/server_long_edge/results/geometry/truth_evaluation_only.jsonl": "82e231f4512c9881469a6de580b96d7b83d95bbad8b71908093129a32cd5b6b9",
+  "applications/ingot_ai/profiles/server_long_edge/results/geometry/predictions.jsonl": "8071cc6af237da26e94aa150ca31c429dcced5e6bbd3946f443fce3b6e4167fb"
+}

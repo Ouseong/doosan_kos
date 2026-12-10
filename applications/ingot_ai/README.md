@@ -118,3 +118,22 @@ provide axis-wise positions and abstention for server_long_edge. See
 `docs/INGOT_POSITION_MODEL.md` for geometry, integration and evaluation.
 Only 2% of held-out synthetic grasps have both axes accepted; do not describe
 this as general single-grasp localization. Original angle weights are unchanged.
+
+## Known-ingot geometric baseline (2026-12-10)
+
+`geometric_pose.py INPUT.json --output OUTPUT.json` fits the known 297×105×10 mm
+rectangular faces and edges to pin depths. Accepts one contact or the existing
+fixed-fixture multi-probe JSON. NumPy + SciPy are required; it is an offline
+observer and never commands motion. Ambiguous axes are null, including local
+90-degree corner/edge exchange ambiguities. Full boxes are known-shape fits,
+not reconstructions of unseen surfaces.
+
+See `docs/INGOT_GEOMETRY_BASELINE.md` and
+`profiles/server_long_edge/results/geometry/summary.json` for assumptions,
+reproducible tests, measured errors and server handoff. The 24-case development
+comparison is synthetic only. Existing learned weights are unchanged.
+
+Server integration status for the earlier models has since been supplied in
+`docs/SERVER_CLAUDE_STATUS.md` (49c44cc); it supersedes the older statements above
+that the Furnace source had not yet been supplied. This new geometric baseline
+has not yet been run in that server scene.

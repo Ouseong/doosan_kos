@@ -1,0 +1,394 @@
+{
+  "seed": 610,
+  "cases": 24,
+  "synthetic_only": true,
+  "isaac_validated": false,
+  "real_world_validated": false,
+  "note": "Small engineering smoke comparison, 12 cases/group. Shared forward sensor family; no calibrated geometry uncertainty. Independent truth excluded from inference. Learned multi-probe predicts position only.",
+  "results": [
+    {
+      "group": "nominal",
+      "method": "geometry",
+      "probes": 1,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 8,
+        "accepted_mae": 3.823890189152061,
+        "all_candidate_mae": 11.160265507590447
+      },
+      "tilt_beta_deg": {
+        "accepted": 12,
+        "accepted_mae": 0.12154768887732252,
+        "all_candidate_mae": 0.12154768887732252
+      },
+      "tilt_gamma_deg": {
+        "accepted": 12,
+        "accepted_mae": 0.06952341853522966,
+        "all_candidate_mae": 0.06952341853522966
+      },
+      "along_edge_y": {
+        "accepted": 1,
+        "accepted_mae": 0.44720301096702997,
+        "all_candidate_mae": 66.57082391567515
+      },
+      "inward_z": {
+        "accepted": 8,
+        "accepted_mae": 0.8148009715736826,
+        "all_candidate_mae": 1.69564748101512
+      },
+      "both_position_accepted": 0
+    },
+    {
+      "group": "nominal",
+      "method": "geometry",
+      "probes": 3,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 8,
+        "accepted_mae": 2.9890285127569056,
+        "all_candidate_mae": 2.8506303513001146
+      },
+      "tilt_beta_deg": {
+        "accepted": 12,
+        "accepted_mae": 0.06757798496309285,
+        "all_candidate_mae": 0.06757798496309285
+      },
+      "tilt_gamma_deg": {
+        "accepted": 12,
+        "accepted_mae": 0.03953911057551836,
+        "all_candidate_mae": 0.03953911057551836
+      },
+      "along_edge_y": {
+        "accepted": 4,
+        "accepted_mae": 0.8424458640115802,
+        "all_candidate_mae": 24.31432769856489
+      },
+      "inward_z": {
+        "accepted": 8,
+        "accepted_mae": 0.48732628228619845,
+        "all_candidate_mae": 0.8340397572773606
+      },
+      "both_position_accepted": 3
+    },
+    {
+      "group": "nominal",
+      "method": "geometry",
+      "probes": 7,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 11,
+        "accepted_mae": 2.2195318997097475,
+        "all_candidate_mae": 2.133087260393244
+      },
+      "tilt_beta_deg": {
+        "accepted": 12,
+        "accepted_mae": 0.05229348587631868,
+        "all_candidate_mae": 0.05229348587631868
+      },
+      "tilt_gamma_deg": {
+        "accepted": 12,
+        "accepted_mae": 0.028417005021594954,
+        "all_candidate_mae": 0.028417005021594954
+      },
+      "along_edge_y": {
+        "accepted": 10,
+        "accepted_mae": 0.9836083253289697,
+        "all_candidate_mae": 1.1008295869980176
+      },
+      "inward_z": {
+        "accepted": 9,
+        "accepted_mae": 0.4236473201647412,
+        "all_candidate_mae": 0.5657549592936341
+      },
+      "both_position_accepted": 7
+    },
+    {
+      "group": "nominal",
+      "method": "learned",
+      "probes": 1,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_beta_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_gamma_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "along_edge_y": {
+        "accepted": 1,
+        "accepted_mae": 0.36528371343783306,
+        "all_candidate_mae": 44.24223832629346
+      },
+      "inward_z": {
+        "accepted": 12,
+        "accepted_mae": 1.0001678727073555,
+        "all_candidate_mae": 1.0001678727073555
+      },
+      "both_position_accepted": 1
+    },
+    {
+      "group": "nominal",
+      "method": "learned",
+      "probes": 3,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_beta_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_gamma_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "along_edge_y": {
+        "accepted": 6,
+        "accepted_mae": 2.786813358618145,
+        "all_candidate_mae": 18.988371343496667
+      },
+      "inward_z": {
+        "accepted": 10,
+        "accepted_mae": 0.7923079968657374,
+        "all_candidate_mae": 0.8488598500564363
+      },
+      "both_position_accepted": 6
+    },
+    {
+      "group": "nominal",
+      "method": "learned",
+      "probes": 7,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_beta_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_gamma_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "along_edge_y": {
+        "accepted": 12,
+        "accepted_mae": 2.1539617724548377,
+        "all_candidate_mae": 2.1539617724548377
+      },
+      "inward_z": {
+        "accepted": 12,
+        "accepted_mae": 1.0926814498457704,
+        "all_candidate_mae": 1.0926814498457704
+      },
+      "both_position_accepted": 12
+    },
+    {
+      "group": "stress",
+      "method": "geometry",
+      "probes": 1,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 1,
+        "accepted_mae": 0.6077471286629326,
+        "all_candidate_mae": 5.131678297986611
+      },
+      "tilt_beta_deg": {
+        "accepted": 8,
+        "accepted_mae": 0.32069292143014405,
+        "all_candidate_mae": 0.29411258598138984
+      },
+      "tilt_gamma_deg": {
+        "accepted": 8,
+        "accepted_mae": 0.2970923785225096,
+        "all_candidate_mae": 0.2707083044061149
+      },
+      "along_edge_y": {
+        "accepted": 2,
+        "accepted_mae": 3.3629669508762703,
+        "all_candidate_mae": 42.01864584846828
+      },
+      "inward_z": {
+        "accepted": 2,
+        "accepted_mae": 0.46077141167052993,
+        "all_candidate_mae": 1.6341936643323383
+      },
+      "both_position_accepted": 0
+    },
+    {
+      "group": "stress",
+      "method": "geometry",
+      "probes": 3,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 4,
+        "accepted_mae": 6.926558985216492,
+        "all_candidate_mae": 5.075880762648627
+      },
+      "tilt_beta_deg": {
+        "accepted": 5,
+        "accepted_mae": 0.25422907938452305,
+        "all_candidate_mae": 0.15667814147668266
+      },
+      "tilt_gamma_deg": {
+        "accepted": 5,
+        "accepted_mae": 0.20466269008592416,
+        "all_candidate_mae": 0.12644725769794063
+      },
+      "along_edge_y": {
+        "accepted": 3,
+        "accepted_mae": 2.6698726779455817,
+        "all_candidate_mae": 25.18998435473381
+      },
+      "inward_z": {
+        "accepted": 3,
+        "accepted_mae": 1.1164086346553332,
+        "all_candidate_mae": 1.75201622577964
+      },
+      "both_position_accepted": 3
+    },
+    {
+      "group": "stress",
+      "method": "geometry",
+      "probes": 7,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 3,
+        "accepted_mae": 1.9151007742552035,
+        "all_candidate_mae": 3.4383555925940503
+      },
+      "tilt_beta_deg": {
+        "accepted": 4,
+        "accepted_mae": 0.13099090493006943,
+        "all_candidate_mae": 0.0996888877229658
+      },
+      "tilt_gamma_deg": {
+        "accepted": 4,
+        "accepted_mae": 0.17374646244134656,
+        "all_candidate_mae": 0.11920733514411423
+      },
+      "along_edge_y": {
+        "accepted": 3,
+        "accepted_mae": 0.7531767204910977,
+        "all_candidate_mae": 1.3279365115935595
+      },
+      "inward_z": {
+        "accepted": 2,
+        "accepted_mae": 1.5582311917683038,
+        "all_candidate_mae": 0.7015474781975607
+      },
+      "both_position_accepted": 2
+    },
+    {
+      "group": "stress",
+      "method": "learned",
+      "probes": 1,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_beta_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_gamma_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "along_edge_y": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": 51.474642966508746
+      },
+      "inward_z": {
+        "accepted": 7,
+        "accepted_mae": 1.37224404415451,
+        "all_candidate_mae": 1.3363628105772036
+      },
+      "both_position_accepted": 0
+    },
+    {
+      "group": "stress",
+      "method": "learned",
+      "probes": 3,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_beta_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_gamma_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "along_edge_y": {
+        "accepted": 2,
+        "accepted_mae": 3.2177540000669467,
+        "all_candidate_mae": 23.32432509804001
+      },
+      "inward_z": {
+        "accepted": 7,
+        "accepted_mae": 0.9691115681336154,
+        "all_candidate_mae": 0.9875666138991922
+      },
+      "both_position_accepted": 2
+    },
+    {
+      "group": "stress",
+      "method": "learned",
+      "probes": 7,
+      "n": 12,
+      "in_plane_psi_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_beta_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "tilt_gamma_deg": {
+        "accepted": 0,
+        "accepted_mae": null,
+        "all_candidate_mae": null
+      },
+      "along_edge_y": {
+        "accepted": 8,
+        "accepted_mae": 2.7184004557538595,
+        "all_candidate_mae": 5.020854144788719
+      },
+      "inward_z": {
+        "accepted": 5,
+        "accepted_mae": 0.6044469203165532,
+        "all_candidate_mae": 1.0616244789207507
+      },
+      "both_position_accepted": 5
+    }
+  ]
+}
