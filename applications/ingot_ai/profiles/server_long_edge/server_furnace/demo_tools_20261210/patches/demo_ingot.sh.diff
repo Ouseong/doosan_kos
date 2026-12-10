@@ -1,0 +1,12 @@
+--- a/isaac/furnace/demo_ingot.sh (91745c3)
++++ b/isaac/furnace/demo_ingot.sh
+@@ -37,7 +37,8 @@
+   nohup docker exec -e DISPLAY="$DISP" -e CUDA_VISIBLE_DEVICES=2 furnace_kos /isaac-sim/python.sh \
+     /kos_workspace/isaac/furnace/run_robot_charge_demo.py \
+     --overlay /kos_workspace/isaac/furnace/config/ingot_floor.yaml --pick floor --pin_k 5000 \
+-    --tag ingot_drive_gui --seed "$SEED" --place_err 0.020 0.008 "${PLACE_YAW:-4.0}" --speed 5 --drive_m 4 --drive_s 1.67 \
++    --tag ingot_drive_gui --seed "$SEED" --place_err 0.020 0.008 "${PLACE_YAW:-4.0}" --speed "${SPEED:-5}" --drive_m 4 \
++    --drive_s "${DRIVE_S:-1.67}" \
+     --drop_height 0.3 --drop_offset 0.15 --release \
+     --angle_json "/kos_workspace/$SWEEP" \
+     --tactile_ai /kos_workspace/isaac/furnace/vendor/ingot_ai --tactile_ai_source "$AI_SOURCE" --tactile_ai_use "$AI_USE" \

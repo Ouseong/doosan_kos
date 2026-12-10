@@ -1,0 +1,39 @@
+--- a/isaac/furnace/run_splash_live.py (91745c3)
++++ b/isaac/furnace/run_splash_live.py
+@@ -83,6 +83,7 @@
+ # ── 창: 어두운 배경 + 도가니 단면 + 입자 + 글씨 하나 ────────────────────────────────────────
+ BG = "#0b0b0e"
+ plt.rcParams["toolbar"] = "None"
++plt.rcParams["font.family"] = ["DejaVu Sans", "Noto Sans CJK KR"]   # 라벨의 한글(실제 놓기 / 계획 자세 미리보기)
+ plt.ion()
+ fig = plt.figure("Furnace splash (Newton live)", figsize=tuple(args.figsize), facecolor=BG)
+ if not args.no_window:
+@@ -117,6 +118,7 @@
+ pending = [None]                                             # 패널(run_tactile_panel.py) 요청: demo | preview
+ pending_seed = [None]                                        # 요청에 seed 가 있으면 그 배치로 (녹화 재현용)
+ pending_yaw = [None]                                         # 요청에 place_yaw 가 있으면 잉곳 yaw 랜덤 범위 [deg]
++pending_speed = [(None, None)]                               # 요청에 speed / drive_s 가 있으면 이송 조건
+ 
+ 
+ def check_request():
+@@ -129,6 +131,7 @@
+         a = req.get("action")
+         pending_seed[0] = req.get("seed")
+         pending_yaw[0] = req.get("place_yaw")
++        pending_speed[0] = (req.get("speed"), req.get("drive_s"))
+     except Exception:
+         a = None
+     try:
+@@ -215,6 +218,12 @@
+     if pending_yaw[0] is not None:
+         env["PLACE_YAW"] = str(float(pending_yaw[0]))
+         pending_yaw[0] = None
++    sp_, ds_ = pending_speed[0]
++    if sp_ is not None:
++        env["SPEED"] = str(float(sp_))
++    if ds_ is not None:
++        env["DRIVE_S"] = str(float(ds_))
++    pending_speed[0] = (None, None)
+     subprocess.Popen(["bash", args.demo_script, "--isaac-only"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                      start_new_session=True, env=env)
+ 
