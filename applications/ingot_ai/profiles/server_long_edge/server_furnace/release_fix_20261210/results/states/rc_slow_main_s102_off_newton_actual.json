@@ -1,0 +1,52 @@
+{
+  "state_file": "rc_slow_main_s102_off_release.json",
+  "initial_state": {
+    "pos": [
+      -0.15357234477996817,
+      0.009621887467801571,
+      0.881063175201416
+    ],
+    "quat_xyzw": [
+      0.20721410682829303,
+      -0.5344577152356599,
+      -0.2963488642347127,
+      0.7639336458248365
+    ],
+    "lin_vel": [
+      -0.008501852862536907,
+      0.0038641043938696384,
+      0.004825132433325052
+    ],
+    "ang_vel": [
+      -0.026365220546722412,
+      0.1605071872472763,
+      -0.18547046184539795
+    ]
+  },
+  "metrics": {
+    "total_mass": 524.1932567209005,
+    "final_outside_mass": 0.0,
+    "cumulative_escaped_mass": 0.0,
+    "cumulative_escaped_count": 0,
+    "final_penetrated_mass": 0.0,
+    "penetrated_mass_peak": 0.0,
+    "over_rim_mass_peak": 0.0,
+    "max_splash_height": 0.01719473600387572,
+    "p999_splash_height": 0.0018706798553466686,
+    "p99_splash_height": -0.007564556598663341,
+    "outside_kinetic_energy_peak": 0.0,
+    "above_surface_mass_peak": 0.0,
+    "fluid_kinetic_energy_peak": 2.182953486032788
+  },
+  "entry": {
+    "t": 0.25000000000000006,
+    "alpha_deg": 69.72669255188416
+  },
+  "voxel_m": 0.032,
+  "iterations": 40,
+  "sim_s": 2.5,
+  "compute_wall_s": 22.4,
+  "fluid_density": 2375.0,
+  "subgrid_thickness_k": 2.0,
+  "note": "same settings as the live window; subgrid_thickness_k is tuned \u2014 not a molten-metal prediction"
+}

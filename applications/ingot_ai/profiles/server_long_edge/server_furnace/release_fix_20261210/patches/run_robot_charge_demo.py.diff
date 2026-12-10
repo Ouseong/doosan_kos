@@ -1,0 +1,110 @@
+--- a/isaac/furnace/run_robot_charge_demo.py (after f3de2ae)
++++ b/isaac/furnace/run_robot_charge_demo.py
+@@ -630,6 +630,9 @@
+           "lin_vel": np.asarray(plate.get_linear_velocity()).tolist(),
+           "ang_vel": np.asarray(plate.get_angular_velocity()).tolist(),
+           "frame": "Newton crucible frame: origin = crucible floor centre, z up; plate box axes x=L, y=W, z=t",
++          "units": {"pos": "m", "lin_vel": "m/s (plate COM = box centre, world axes)",
++                    "ang_vel": "rad/s (world axes; PhysX tensor API, checked against finite differences: velocity_unit_check)"},
++          "velocity_unit_check": globals().get("vel_check"),
+           "source": "Isaac Sim PhysX plate state at the first step of the release phase (gripper starts opening)"}
+     gr = globals().get("grasp_report") or {}
+     if "T_WP_target" in gr:                                  # 평가 전용: 목표 판 자세 대비 실제 (GT)
+@@ -708,11 +711,12 @@
+ if args.tactile_ai:
+     from tactile_ai_link import (ANGLE_KEYS, PROFILE, TactileAI, T_GO, T_SP_with_ai, alpha_deg,  # noqa: E402
+                                  angles_from_R, atomic_json, near_edge_mm, plate_normal_world_from_ai,
+-                                 position_scope_ok, projected_grasp_mm, angle_scope_from_position)
++                                 position_scope_ok, projected_grasp_mm, angle_scope_from_position, recheck_decision)
+     TAI = TactileAI(args.tactile_ai)
+     tai = {"frame_id": 0, "rng": np.random.default_rng(args.seed if args.seed is not None else 0),
+            "run_id": args.run_id or f"{args.tag}_seed{args.seed}_{time.strftime('%Y%m%d_%H%M%S')}",
+            "dir": live["dir"] if live else out, "rows": [], "plan": None, "release": None, "last": None,
++           "hist": {"scene_ray": [], "isaac_pins": []},
+            "inputs_f": open(os.path.join(out, "tactile_inputs.jsonl"), "w"),
+            "pred_f": open(os.path.join(out, "tactile_predictions.jsonl"), "w"),
+            "fluid_config": (f"isothermal MPM, rho {cfg['fluid']['density']} kg/m3, mu {cfg['fluid']['viscosity']} Pa.s, "
+@@ -780,6 +784,9 @@
+             p = {**p, "status": "abstain", "angles_deg": None,
+                  "reasons": list(p.get("reasons", [])) + ["outside angle-model support: " + p["angle_scope"]]}
+         preds[src], pos_preds[src] = p, pp
++        tai["hist"][src].append({"status": p["status"], "angles_deg": p.get("angles_deg"), "angle_scope": p.get("angle_scope"),
++                                 "reasons": p.get("reasons", []), "source_timestamp_unix_s": p.get("source_timestamp_unix_s", wall),
++                                 "t_sim": t, "phase": phase, "frame_id": fid})
+         ai_alpha[src] = (alpha_deg(plate_normal_world_from_ai(R_WS, TAI.R_GO(p["angles_deg"])))
+                          if p["status"] == "estimate" else None)
+         head = {"run_id": tai["run_id"], "frame_id": fid, "t_sim": round(t, 4), "timestamp_unix_s": wall, "phase": phase,
+@@ -949,6 +956,11 @@
+                     _tmp = os.path.join(live["dir"], ".plan.json")
+                     json.dump(pr, open(_tmp, "w"), indent=2)
+                     os.replace(_tmp, os.path.join(live["dir"], "plan_release.json"))
++                if args.release_json:                     # 배치: 계획 놓는 자세도 파일로 (Newton 계획/실제 분리 비교용)
++                    json.dump({"pos": (T_t[:3, 3] - N_ORIGIN).tolist(),
++                               "quat_xyzw": _Rot.from_matrix(T_t[:3, :3] @ P_TO_N).as_quat().tolist(),
++                               "lin_vel": [0, 0, 0], "ang_vel": [0, 0, 0], "source": "planned release pose"},
++                              open(args.release_json.replace(".json", "_plan.json"), "w"), indent=2)
+                 T_SP_used = T_SP_est
+                 if tai is not None:                       # 명령 투입각 (판 목표 자세의 법선)
+                     tai["plan"].update({"candidate": {"inplane_deg": inplane, "tilt_deg": tilt, "height_m": h_try, "offset_m": off,
+@@ -974,14 +986,14 @@
+     wps["over_furnace_prev"] = wps["over_furnace"]
+     gr = globals().get("grasp_report") or {}
+     fr = tactile_frame("recheck")
+-    src_rows = [r for r in tai["rows"] if r["input_source"] == args.tactile_ai_source and r["phase"] in ("hold", "recheck")]
+-    ok_rows = [r for r in src_rows if r["status"] == "estimate"]
+-    info = {"used": False, "frames": len(src_rows), "estimate_frames": len(ok_rows), "frame_id": fr["frame_id"],
++    hist = tai["hist"][args.tactile_ai_source]
++    # 최신 프레임(방금 만든 recheck 프레임)의 상태·시간·지원 범위를 먼저 검사한다. 최신이 보류면 과거 정상 기록만으로 보정하지 않는다
++    med, dec = recheck_decision(hist[-1], hist[:-1], time.time())
++    info = {"used": False, "frame_id": fr["frame_id"], "decision": dec,
+             "deadband_deg": RECHECK_DEADBAND_DEG, "gt_angles_deg_eval_only": fr["gt"]["angles_deg"]}
+-    if "T_WP_target" not in gr or len(ok_rows) < 2:
+-        info["reason"] = "no release target" if "T_WP_target" not in gr else "fewer than 2 AI estimates during hold (abstain)"
++    if "T_WP_target" not in gr or med is None:
++        info["reason"] = "no release target" if "T_WP_target" not in gr else dec["reason"]
+     else:
+-        med = {k: float(np.median([r[f"est_{nm}_deg"] for r in ok_rows])) for k, nm in zip(ANGLE_KEYS, ("psi", "beta", "gamma"))}
+         dp, dn, sp, sn = pins_now()
+         est = estimate(dp, dn, sp, sn, insert, plate_thickness=None)
+         err_geo = as_err(est) if est.get("ok") else {}
+@@ -1101,7 +1113,7 @@
+         bx = base_x(phase, u)
+         set_targets(qa + (qb - qa) * u, opening, bx)
+         if phase == "release" and k == 0:
+-            capture_release()
++            release_state = capture_release()
+             release_t = t
+             if live:                                          # Newton 이 계산을 시작할 때까지 판을 놓은 자리에 멈춘다
+                 plate.disable_rigid_body_physics()
+@@ -1115,6 +1127,21 @@
+             show_splash(t - release_t)
+         if DRIVE and k % 4 == 0:                               # Mobile Base 시각 모델을 주행 관절 위치에 맞춘다
+             mb_op.Set(Gf.Vec3d(BASE_X0 + float(robot.get_joint_positions()[idx_drive]), 0, 0))
++        if phase in ("raise", "transit") and k in (n // 2 - 1, n // 2) and "vel_check" not in globals():
++            _p, _q = plate.get_world_pose()
++            if k == n // 2 - 1:
++                _vc_prev = (np.array(_p, float), np.array(_q, float))
++            else:                                               # 판이 그리퍼와 함께 움직이는 중: API 속도 vs 자세 차분
++                from scipy.spatial.transform import Rotation as _R2
++                _qa, _qb = _vc_prev[1], np.array(_q, float)
++                _dr = (_R2.from_quat([_qb[1], _qb[2], _qb[3], _qb[0]]) * _R2.from_quat([_qa[1], _qa[2], _qa[3], _qa[0]]).inv()).as_rotvec()
++                vel_check = {"phase": phase, "dt_s": DT,
++                             "ang_api": np.asarray(plate.get_angular_velocity(), float).tolist(),
++                             "ang_finite_diff_rad_s": (_dr / DT).tolist(),
++                             "lin_api": np.asarray(plate.get_linear_velocity(), float).tolist(),
++                             "lin_finite_diff_m_s": ((np.array(_p, float) - _vc_prev[0]) / DT).tolist()}
++                print("[demo] 속도 단위 확인:", json.dumps({k_: np.round(v_, 4).tolist() if isinstance(v_, list) else v_
++                                                       for k_, v_ in vel_check.items()}), flush=True)
+         world.step(render=(bool(cams) or not args.headless) and (k % 4 == 0))
+         t += DT
+         if args.attach_fallback and phase == "close" and k == n - 1 and attached is None:
+@@ -1228,7 +1255,8 @@
+        "slip_during_transport_mm": float(np.linalg.norm(rel_hold - rel_close) * 1000),
+        "pins_pressed_at_hold": {"p": int(sum(at("hold")[-1][f"pin_p{i:02d}"] > 5e-4 for i in range(25))),
+                                 "n": int(sum(at("hold")[-1][f"pin_n{i:02d}"] > 5e-4 for i in range(25)))},
+-       "grasp": est_info, "place_gt": place, "seed": args.seed,
++       "grasp": est_info, "place_gt": place, "seed": args.seed, "release_state": globals().get("release_state"),
++       "velocity_unit_check": globals().get("vel_check"), "speed": args.speed, "drive_s": args.drive_s,
+        "note": "pin displacement = prismatic joint position (simulation ground truth). gt_* columns for evaluation only"}
+ if tai is not None:                                          # 촉각 AI 평가 CSV (프레임 × 입력 소스). 같은 run 의 계획/놓기 값은 열로
+     _run = {"target_alpha_deg": (tai["plan"] or {}).get("target_alpha_deg"),

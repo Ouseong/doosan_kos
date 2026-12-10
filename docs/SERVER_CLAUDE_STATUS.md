@@ -278,3 +278,34 @@ bash isaac/furnace/run_fixture_batch.sh "301 302 303 304 305 306 307 308 309 310
   - Newton을 실제 놓는 자세에서 시작하는 것.
   - 그 전까지 AI on/off splash 비교는 AI 효과로 해석하지 않아요.
 - **실물:** 지그 시나리오의 실물 지그·충돌 확인과 실물 센서 검증은 하지 않았어요.
+
+---
+
+# 추가: 놓기 직전 재확인 + Newton 실제 놓기 상태 연결 (2026-12-10 밤)
+
+- **변경:** 이 커밋은 f3de2ae 이후 변경분만 담았어요. 내용은 `server_furnace/release_fix_20261210/README.md`, diff는 `patches/`, 새 파일은 `source/`에 있어요.
+- **재확인:** 최신 프레임의 상태·시간(1 s)·지원 범위를 먼저 검사해요. 최신이 보류이면 과거 정상 기록으로 보정하지 않아요. 단위 테스트 8개가 통과했어요.
+- **Newton 초기 조건:**
+  - Newton은 실제 놓는 순간의 PhysX 판 위치·자세·선속도(m/s)·각속도(rad/s)로 시작해요.
+  - 단위는 소스로 확인하고, 자세 차분과 대조해서 실측했어요.
+  - 계획 미리보기(`result_plan.json`, `frames_plan/`)와 실제 놓기(`result.json`, `frames/`)를 분리했어요.
+- **실행 명령:**
+
+  ```bash
+  bash isaac/furnace/run_release_compare_batch.sh slow_wide "201 … 208" 12 1 5
+  bash isaac/furnace/run_release_compare_batch.sh slow_main "101 102 103 104" 4 1 5
+  ~/venvs/furnace_newton/bin/python isaac/furnace/release_compare_report.py
+  ```
+
+  Isaac 24회, Newton 48회 모두 종료코드 0이에요.
+- **결과 (팔 1배속, 4 m 주행 5 s, 같은 seed AI 끔/켬):**
+  - yaw ±12°: 놓는 순간 전체 자세 오차 평균 5.9 → 4.0°(중앙값 7.2 → 3.7°, 좋아짐 4 / 나빠짐 2).
+  - yaw ±4°: 3.0 → 2.8°.
+  - AI가 바꾼 계획에서 면내 미끄러짐 3건(15–20°)이 났고, 재확인이 3건 모두 보정했어요.
+  - splash(실제 놓기 상태 기준) 평균은 2.1 → 2.7 cm(±12°), 2.0 → 2.5 cm(±4°)예요.
+  - 계획 자세 기준 splash와는 실행마다 크게 달라요. 놓는 순간 판이 0.06–0.37 rad/s로 돌고 있기 때문이에요.
+- **실패·한계:**
+  - 계획 자세 Newton 1건이 수치 발산해서 제외했어요.
+  - 이번 배치에서 재확인 차단 사례는 없었어요(단위 테스트로만 확인).
+  - 12쌍은 소표본이에요.
+- **미착수:** `docs/CLAUDE_MEDIA_REQUEST_20261210.md`(발표용 영상·사진)는 아직 시작하지 않았어요. 사용자 확인 후 진행할게요.

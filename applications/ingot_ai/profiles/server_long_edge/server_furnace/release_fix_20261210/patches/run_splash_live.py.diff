@@ -1,0 +1,255 @@
+--- a/isaac/furnace/run_splash_live.py (after f3de2ae)
++++ b/isaac/furnace/run_splash_live.py
+@@ -69,7 +69,8 @@
+ 
+ 
+ def clean_live_dir():
+-    for f in [os.path.join(d, x) for x in ("plan_release.json", "release.json", "frame.npz", "result.json", "request.json")] + \
++    for f in [os.path.join(d, x) for x in ("plan_release.json", "release.json", "frame.npz", "result.json", "request.json",
++                                           "result_plan.json", "actual_release.json")] + \
+             glob.glob(os.path.join(fd, "*.npz")):
+         try:
+             os.remove(f)
+@@ -110,6 +111,7 @@
+ fig.text(0.05, 0.945, "Splash above melt surface", color="#a1a1aa", fontsize=13, va="center")
+ big = fig.text(0.05, 0.895, "--", color="#fafafa", fontsize=30, weight="bold", va="center")
+ peak_t = fig.text(0.95, 0.895, "", color="#fdba74", fontsize=15, ha="right", va="center")
++newton_lbl = fig.text(0.05, 0.855, "", color="#a1a1aa", fontsize=10, va="center")
+ fig.text(0.95 if not args.demo_script else 0.78, 0.945, "Newton MPM · live", color="#52525b", fontsize=9, ha="right", va="center")
+ restart = [False]
+ pending = [None]                                             # 패널(run_tactile_panel.py) 요청: demo | preview
+@@ -217,104 +219,158 @@
+                      start_new_session=True, env=env)
+ 
+ 
++def make_sim(st):
++    drop = DropSpec(mode="free_drop", pos=tuple(st["pos"]), quat=tuple(st["quat_xyzw"]),
++                    lin_vel=tuple(st.get("lin_vel", (0, 0, 0))), ang_vel=tuple(st.get("ang_vel", (0, 0, 0))))
++    return PlateFluidSim(cfg, drop, voxel=args.voxel, max_iterations=args.iters)
++
++
++def entry_alpha(p, q):
++    zc = min(quat_rotate(q, [a * PS[0] / 2, b * PS[1] / 2, e * PS[2] / 2])[2] for a in (-1, 1) for b in (-1, 1) for e in (-1, 1)) + p[2]
++    if zc > MELT:
++        return None
++    nz = quat_rotate(q, [0.0, 0.0, 1.0])[2]                      # 판 박스 z = 두께 방향 = 법선
++    return float(np.degrees(np.arccos(min(1.0, abs(nz)))))
++
++
+ def session():
+-    """plan_release.json 대기 → Newton 계산 → release.json 부터 실제 시간 속도로 한 번 표시 → 마지막 장면 유지.
+-    Demo 버튼을 누르면 False 를 돌려준다 (처음부터)."""
++    """계획 자세 미리보기 → (실제 놓기 순간) 실제 놓기 상태로 다시 계산 → 실제 시간 속도로 한 번 표시 → 마지막 장면 유지.
++    계획 미리보기: plan_release.json → frames_plan/, result_plan.json (놓는 순간 계산을 멈추면 complete=false)
++    실제 놓기   : release.json (PhysX 판 위치·자세·선속도[m/s]·각속도[rad/s], Newton 도가니 좌표) → frames/, result.json
++    Demo/요청이 오면 False 를 돌려준다 (처음부터)."""
+     rng = np.random.default_rng(0)
+     plate_poly.set_visible(False)
+     show(x_calm_show, None, None, 0, 0, msg="waiting for robot ...")
+-    pp = os.path.join(d, "plan_release.json")
+-    while not os.path.exists(pp):
++    pp, rp = os.path.join(d, "plan_release.json"), os.path.join(d, "release.json")
++    while not (os.path.exists(pp) or os.path.exists(rp)):
+         pause(0.2)
+         if restart[0] or check_request():
+             return False
+     time.sleep(0.05)
+-    rs = json.load(open(pp))
+-    print("[live] 계획 놓는 자세 받음 → 계산 시작", np.round(rs["pos"], 3).tolist(), flush=True)
+-    drop = DropSpec(mode="free_drop", pos=tuple(rs["pos"]), quat=tuple(rs["quat_xyzw"]),
+-                    lin_vel=tuple(rs.get("lin_vel", (0, 0, 0))), ang_vel=tuple(rs.get("ang_vel", (0, 0, 0))))
+-    sim = PlateFluidSim(cfg, drop, voxel=args.voxel, max_iterations=args.iters)
+-    PS[:] = sim.plate_size
+-    mass = sim.fmodel.particle_mass.numpy()
+-    acc = SplashAccumulator(CylinderVessel(radius=R, rim_z=H, wall=WT, tol=0.5 * sim.voxel), mass, surface_z0=MELT)
+-    sub = rng.choice(len(mass), size=min(args.sub, len(mass)), replace=False)
+-    show_idx = rng.choice(len(mass), size=min(25000, len(mass)), replace=False)
+-    n = int(round(args.duration * sim.fps))
+-    frames, rows = [], []
+-    x0 = sim.fs.particle_q.numpy()
+-    p0, q0_, _, _ = sim.plate_state()
+-    show(x0[show_idx], None, np.concatenate([p0, q0_]), 0, 0, msg="ready")
+-    rp = os.path.join(d, "release.json")
+-    t_rel, tw, peak, k_shown = None, time.time(), 0.0, -1
+-    entry = None                                                 # 입수 직전 투입각: 판 최저점이 처음 액면(정지 높이)에 닿는 프레임
++    fdp = os.path.join(d, "frames_plan")
++    os.makedirs(fdp, exist_ok=True); os.chmod(fdp, 0o777)
++    for f_ in glob.glob(os.path.join(fdp, "*.npz")):
++        os.remove(f_)
++    mode, rs, ra = None, None, None
++    sim = acc = None
++    frames, rows, entry, peak, n = [], [], None, 0.0, int(round(args.duration * 100))
++    t_done, k_shown, tw = None, -1, time.time()
++
++    def start(m_, st):
++        nonlocal mode, sim, acc, frames, rows, entry, peak, n, tw, sub, show_idx, mass
++        mode = m_
++        sim = make_sim(st)
++        PS[:] = sim.plate_size
++        mass = sim.fmodel.particle_mass.numpy()
++        acc = SplashAccumulator(CylinderVessel(radius=R, rim_z=H, wall=WT, tol=0.5 * sim.voxel), mass, surface_z0=MELT)
++        sub = rng.choice(len(mass), size=min(args.sub, len(mass)), replace=False)
++        show_idx = rng.choice(len(mass), size=min(25000, len(mass)), replace=False)
++        n = int(round(args.duration * sim.fps))
++        frames, rows, entry, peak, tw = [], [], None, 0.0, time.time()
++        newton_lbl.set_text({"plan": "계획 자세 미리보기", "actual": "실제 놓기 (PhysX 놓는 순간 상태)",
++                             "preview": "미리보기 (로봇 없음, 권장 후보)"}[m_])
++        print(f"[live] {m_} 계산 시작: pos {np.round(st['pos'], 3).tolist()} lin_vel {np.round(st.get('lin_vel', [0, 0, 0]), 3).tolist()} "
++              f"ang_vel {np.round(st.get('ang_vel', [0, 0, 0]), 3).tolist()}", flush=True)
++
++    sub = show_idx = mass = None
++
++    def finish(m_, complete):
++        wall = time.time() - tw
++        mtr = acc.summary() if frames else {}
++        tag = "" if m_ in ("actual", "preview") else "_plan"
++        write_rows(os.path.join(d, f"timeseries{tag}.csv"), rows) if rows else None
++        st = ra if m_ in ("actual", "preview") else rs
++        info = {"basis": {"plan": "planned_release_pose", "actual": "actual_release_state", "preview": "preview_recommended_candidate"}[m_],
++                "complete": complete, "frames_computed": len(frames), "frames_planned": n,
++                "initial_state": {k: st.get(k) for k in ("pos", "quat_xyzw", "lin_vel", "ang_vel")},
++                "initial_state_units": {"pos": "m, Newton crucible frame (origin crucible floor centre, world axes)",
++                                        "quat_xyzw": "plate box axes x=L, y=W, z=t", "lin_vel": "m/s, COM, world axes",
++                                        "ang_vel": "rad/s, world axes"},
++                "voxel_m": sim.voxel, "iterations": args.iters, "particles": int(len(mass)), "fps": sim.fps, "sim_s": len(frames) / sim.fps,
++                "compute_wall_s": round(wall, 1), "plate_size_m": list(sim.plate_size), "fluid_density": sim.fluid_density,
++                "fluid_viscosity": cfg["fluid"]["viscosity"], "subgrid_thickness_k": sim.subgrid_k,
++                "plate_mass_kg": float(sim.model.body_mass.numpy()[sim.plate_body]), "metrics": mtr, "entry": entry,
++                "note": "Newton SolverImplicitMPM isothermal fluid + rigid plate, two-way coupled. Coarse dx for speed. "
++                        "subgrid_thickness_k is a tuned value — not a molten-metal prediction."}
++        if m_ == "actual" and rs:
++            dq = abs(float(np.dot(rs["quat_xyzw"], ra["quat_xyzw"])))
++            info["planned_vs_actual"] = {"pos_diff_mm": float(np.linalg.norm(np.subtract(ra["pos"], rs["pos"])) * 1000),
++                                         "rot_diff_deg": float(np.degrees(2 * np.arccos(min(1.0, dq))))}
++        json.dump(info, open(os.path.join(d, f"result{tag}.json"), "w"), indent=2, default=float)
++        print(f"[live] {m_} 계산 {'끝' if complete else '중단(놓기 시작)'}: {len(frames)}/{n} 프레임, {wall:.1f} s, "
++              f"max splash {mtr.get('max_splash_height', float('nan')):.4f} m", flush=True)
++
+     while True:
+         if restart[0] or check_request():
+             return False
+-        if len(frames) < n:                                     # 한 프레임 계산
++        if mode is None:                                           # 첫 계산: 계획 자세 (없으면 곧바로 실제)
++            if os.path.exists(rp):
++                ra = json.load(open(rp))
++                start("preview" if str(ra.get("source", "")).startswith("preview") else "actual", ra)
++            else:
++                rs = json.load(open(pp))
++                start("plan", rs)
++        elif mode == "plan" and os.path.exists(rp):                # 실제로 놓았다 → 계획 계산 멈추고 실제 상태로 다시
++            if len(frames) < n:
++                finish("plan", False)
++            time.sleep(0.05)
++            ra = json.load(open(rp))
++            json.dump({k: ra.get(k) for k in ("pos", "quat_xyzw", "lin_vel", "ang_vel")},
++                      open(os.path.join(d, "actual_release.json"), "w"), indent=2)
++            start("actual", ra)
++        if len(frames) < n:                                        # 한 프레임 계산
+             sim.step()
+             x = sim.fs.particle_q.numpy(); v = sim.fs.particle_qd.numpy()
+             acc.update(sim.t, x, v)
+             p, q, lv, av = sim.plate_state()
+-            s = acc.series
+-            now = s["max_z"][-1] - MELT
++            s_ = acc.series
++            now = s_["max_z"][-1] - MELT
+             peak = max(peak, now)
+             pq = np.concatenate([p, q])
+             if entry is None:
+-                zc = min(quat_rotate(q, [a * PS[0] / 2, b * PS[1] / 2, e * PS[2] / 2])[2] for a in (-1, 1) for b in (-1, 1)
+-                         for e in (-1, 1)) + p[2]
+-                if zc <= MELT:
+-                    nz = quat_rotate(q, [0.0, 0.0, 1.0])[2]          # 판 박스 z = 두께 방향 = 법선
+-                    entry = {"t": float(sim.t), "alpha_deg": float(np.degrees(np.arccos(min(1.0, abs(nz))))),
+-                             "definition": "first Newton frame whose lowest plate corner reaches the calm melt surface; "
+-                                           "alpha = acos(|n_plate . z|), 0 flat, 90 vertical. Newton starts from the PLANNED pose"}
++                ea = entry_alpha(p, q)
++                if ea is not None:
++                    entry = {"t": float(sim.t), "alpha_deg": ea,
++                             "definition": "first frame whose lowest plate corner reaches the calm melt surface; "
++                                           "alpha = acos(|n_plate . z|), 0 flat, 90 vertical"}
+             frames.append((x[show_idx].astype(np.float32), v[show_idx].astype(np.float32), pq, now, peak))
+             rows.append({"t": sim.t, "px": p[0], "py": p[1], "pz": p[2], "qx": q[0], "qy": q[1], "qz": q[2], "qw": q[3],
+-                         **{k: s[k][-1] for k in ("max_z", "p999_z", "above_surface_mass", "fluid_ke", "over_rim_mass")}})
+-            tmp = os.path.join(fd, ".tmp.npz")
++                         **{k: s_[k][-1] for k in ("max_z", "p999_z", "above_surface_mass", "fluid_ke", "over_rim_mass")}})
++            out_dir = fdp if mode == "plan" else fd
++            tmp = os.path.join(out_dir, ".tmp.npz")
+             with open(tmp, "wb") as fh:
+                 np.savez(fh, P=x[sub].astype(np.float16), plate=pq, t=sim.t, splash=now, peak=peak)
+-            os.replace(tmp, os.path.join(fd, f"f_{len(frames) - 1:04d}.npz"))
+-            if len(frames) == n:
+-                wall = time.time() - tw
+-                print(f"[live] 계산 끝: sim {args.duration} s 를 {wall:.1f} s 에 (입자 {len(mass)})", flush=True)
+-                m = acc.summary()
+-                write_rows(os.path.join(d, "timeseries.csv"), rows)
+-                info = {"plan_release": rs, "voxel_m": sim.voxel, "iterations": args.iters, "particles": int(len(mass)),
+-                        "frames": n, "fps": sim.fps, "sim_s": args.duration, "compute_wall_s": round(wall, 1),
+-                        "plate_size_m": list(sim.plate_size), "fluid_density": sim.fluid_density,
+-                        "fluid_viscosity": cfg["fluid"]["viscosity"], "subgrid_thickness_k": sim.subgrid_k,
+-                        "plate_mass_kg": float(sim.model.body_mass.numpy()[sim.plate_body]), "metrics": m, "entry": entry,
+-                        "note": "Newton SolverImplicitMPM isothermal fluid + rigid plate, two-way coupled, computed live from "
+-                                "the PLANNED release pose (started during transport). Coarse dx for speed."}
+-                json.dump(info, open(os.path.join(d, "result.json"), "w"), indent=2, default=float)
+-                print("[live]", {k: round(v_, 4) for k, v_ in m.items() if k in ("max_splash_height", "p999_splash_height",
+-                      "above_surface_mass_peak", "fluid_kinetic_energy_peak", "over_rim_mass_peak", "cumulative_escaped_mass")},
+-                      flush=True)
+-        if t_rel is None and os.path.exists(rp):
+-            t_rel = time.time()
+-            try:
+-                ra = json.load(open(rp))
+-                json.dump({k: ra.get(k) for k in ("pos", "quat_xyzw", "lin_vel", "ang_vel")},
+-                          open(os.path.join(d, "actual_release.json"), "w"), indent=2)
+-                print(f"[live] 실제 놓음 — 계획 자세와 위치 차 {np.linalg.norm(np.subtract(ra['pos'], rs['pos'])) * 1000:.1f} mm",
+-                      flush=True)
+-            except Exception:
+-                pass
+-        if t_rel is not None:                                    # 실제 시간 속도로 한 번 (계산이 늦으면 기다림, 끝나면 마지막 장면 유지)
+-            k = min(int((time.time() - t_rel) * sim.fps), len(frames) - 1)
+-            if k != k_shown:
+-                xs, vs, pq, now, pk = frames[k]
+-                show(xs, vs, pq, now, pk)
+-                k_shown = k
+-                pause(0.001)
+-            elif len(frames) == n:
+-                if args.no_window:
+-                    fig.savefig(os.path.join(d, "live_window_final.png"), dpi=90, facecolor=BG)
+-                    return True
+-                pause(0.03)
+-        elif len(frames) % 10 == 0 or len(frames) == n:
+-            big.set_text(f"ready ({100 * len(frames) // n}% computed)")
+-            pause(0.001 if len(frames) < n else 0.1)
++            os.replace(tmp, os.path.join(out_dir, f"f_{len(frames) - 1:04d}.npz"))
++            if mode == "plan":
++                if len(frames) % 10 == 0 or len(frames) == n:
++                    big.set_text(f"ready ({100 * len(frames) // n}%)")
++                    pause(0.001)
++                if len(frames) == n:
++                    finish("plan", True)
++            else:
++                xs, vs, pq_, nw, pk = frames[-1]                   # 실제 놓기: 계산되는 대로 보여 준다
++                if len(frames) % 3 == 0:
++                    show(xs, vs, pq_, nw, pk)
++                    peak_t.set_text(f"peak {pk * 100:.1f} cm · 계산 {100 * len(frames) // n}%")
++                    pause(0.001)
++                if len(frames) == n:
++                    finish(mode, True)
++                    t_done = time.time()
++            continue
++        if mode == "plan":                                         # 계획 계산 끝, 실제 놓기 대기
++            pause(0.1)
++            continue
++        k = min(int((time.time() - t_done) * sim.fps), n - 1)       # 실제 시간 속도로 한 번 다시 보여 주고 마지막 장면 유지
++        if k != k_shown:
++            xs, vs, pq_, nw, pk = frames[k]
++            show(xs, vs, pq_, nw, pk)
++            k_shown = k
++            pause(0.001)
++        elif args.no_window:
++            fig.savefig(os.path.join(d, "live_window_final.png"), dpi=90, facecolor=BG)
++            return True
++        else:
++            pause(0.03)
+ 
+ 
+ if args.autostart and args.demo_script:

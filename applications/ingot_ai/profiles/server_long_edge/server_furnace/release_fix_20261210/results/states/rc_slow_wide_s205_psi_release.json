@@ -1,0 +1,63 @@
+{
+  "t_release": 18.799999999999255,
+  "pos": [
+    -0.1453727722167968,
+    -0.00918253418058157,
+    0.8729844808578491
+  ],
+  "quat_xyzw": [
+    0.184028788166262,
+    -0.5428307178383968,
+    -0.2636373615347353,
+    0.7758631055154712
+  ],
+  "lin_vel": [
+    -0.005200221203267574,
+    0.003159679239615798,
+    0.005056510213762522
+  ],
+  "ang_vel": [
+    0.03521206974983215,
+    -0.02621493488550186,
+    0.027168413624167442
+  ],
+  "frame": "Newton crucible frame: origin = crucible floor centre, z up; plate box axes x=L, y=W, z=t",
+  "units": {
+    "pos": "m",
+    "lin_vel": "m/s (plate COM = box centre, world axes)",
+    "ang_vel": "rad/s (world axes; PhysX tensor API, checked against finite differences: velocity_unit_check)"
+  },
+  "velocity_unit_check": {
+    "phase": "raise",
+    "dt_s": 0.004166666666666667,
+    "ang_api": [
+      -0.44406959414482117,
+      0.04088888689875603,
+      0.07329148054122925
+    ],
+    "ang_finite_diff_rad_s": [
+      -0.4757705416249337,
+      0.1106347991909541,
+      0.03443763022801772
+    ],
+    "lin_api": [
+      0.3709259033203125,
+      -0.43034419417381287,
+      -0.0506722517311573
+    ],
+    "lin_finite_diff_m_s": [
+      0.3709888458251953,
+      -0.4395103454589844,
+      -0.05496025085449219
+    ]
+  },
+  "source": "Isaac Sim PhysX plate state at the first step of the release phase (gripper starts opening)",
+  "eval_release_angle_err_deg": 7.491317604117009,
+  "eval_release_pos_err_mm": 16.354210513561515,
+  "target_angle": {
+    "inplane_deg": 45.0,
+    "tilt_deg": 20.0,
+    "sweep_above_surface_mass_peak_kg": 0.012119624996557832
+  },
+  "release_alpha_deg": 69.94412119097974
+}

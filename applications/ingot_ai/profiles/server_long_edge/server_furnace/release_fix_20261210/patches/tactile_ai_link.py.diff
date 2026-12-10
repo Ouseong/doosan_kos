@@ -1,0 +1,51 @@
+--- a/isaac/furnace/sim/tactile_ai_link.py (f3de2ae)
++++ b/isaac/furnace/sim/tactile_ai_link.py
+@@ -237,6 +237,48 @@
+     return T
+ 
+ 
++def recheck_decision(latest, history, now_unix, max_age_s=1.0, window_s=0.5, min_frames=2):
++    """놓기 직전 재확인 판단 (순수 함수, 테스트 대상). 로봇 동작은 하지 않고 '보정에 쓸 각도' 또는 None 과 이유를 돌려준다.
++
++    latest  : 재확인 순간 새로 만든 프레임 {status, angles_deg, angle_scope, source_timestamp_unix_s, t_sim}
++    history : 같은 입력 소스의 이전 프레임들 (같은 키, 시간 순)
++    규칙
++      1. 최신 프레임이 estimate 가 아니면 보정 안 함 (과거 정상 기록만으로 보정하지 않는다)
++      2. 최신 입력이 max_age_s 보다 오래됐거나 미래 시각이면 보정 안 함
++      3. 최신 프레임의 각도 지원 범위가 'in' 이 아니면 보정 안 함
++      4. 중앙값은 최신 프레임 + 최신 기준 window_s 안의 프레임 중, 마지막 보류/범위 밖 프레임 이후의 연속 정상 프레임만 쓴다
++      5. 그런 프레임이 min_frames 개 미만이면 보정 안 함
++    반환 (angles_median 또는 None, info dict)"""
++    info = {"latest_status": latest.get("status"), "latest_scope": latest.get("angle_scope"), "used_frames": 0}
++    ts = latest.get("source_timestamp_unix_s")
++    age = None if ts is None else now_unix - float(ts)
++    info["latest_age_s"] = age
++    if latest.get("status") != "estimate" or not latest.get("angles_deg"):
++        info["reason"] = "latest frame abstained: " + ";".join(latest.get("reasons", []) or ["no estimate"])
++        return None, info
++    if age is None or age < -0.05 or age > max_age_s:
++        info["reason"] = f"latest input stale or future-dated (age {age})"
++        return None, info
++    if not str(latest.get("angle_scope", "")).startswith("in"):
++        info["reason"] = f"latest frame outside angle-model support ({latest.get('angle_scope')})"
++        return None, info
++    t_last = float(latest.get("t_sim", 0.0))
++    run = [latest]
++    for h in reversed(history):                                   # 최신에서 과거로: 보류/범위 밖을 만나면 멈춘다
++        if t_last - float(h.get("t_sim", -1e9)) > window_s:
++            break
++        if h.get("status") != "estimate" or not h.get("angles_deg") or not str(h.get("angle_scope", "in")).startswith("in"):
++            break
++        run.append(h)
++    info["used_frames"] = len(run)
++    if len(run) < min_frames:
++        info["reason"] = f"fewer than {min_frames} consecutive valid frames ending at the latest frame"
++        return None, info
++    med = {k: float(np.median([r["angles_deg"][k] for r in run])) for k in ANGLE_KEYS}
++    info["reason"] = "ok"
++    return med, info
++
++
+ def atomic_json(path, data):
+     tmp = path + ".tmp"
+     with open(tmp, "w") as f:

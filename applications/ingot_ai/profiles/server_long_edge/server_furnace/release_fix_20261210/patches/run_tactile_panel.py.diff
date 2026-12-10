@@ -1,0 +1,27 @@
+--- a/isaac/furnace/run_tactile_panel.py (after f3de2ae)
++++ b/isaac/furnace/run_tactile_panel.py
+@@ -369,6 +369,11 @@
+     s = rjson(os.path.join(D, "tactile_state.json"))
+     res = rjson(os.path.join(D, "result.json"))
+     plan_src = (rjson(os.path.join(D, "plan_release.json")) or {}).get("source", "")
++    resp = rjson(os.path.join(D, "result_plan.json"))
++    nbasis = (res or {}).get("basis")
++    chip_newton.set_text({"actual_release_state": "Newton: 실제 놓기 기준", "preview_recommended_candidate": "Newton: 미리보기 (로봇 없음)",
++                          "planned_release_pose": "Newton: 계획 자세 기준"}.get(nbasis, "Newton: 계획 자세 미리보기" if resp else "Newton: 대기"))
++    chip_newton.get_bbox_patch().set_facecolor("#22c55e" if nbasis == "actual_release_state" else "#a1a1aa")
+     STATE.update(s=s, res=res)
+     m, entry = (res or {}).get("metrics") or {}, (res or {}).get("entry") or {}
+     best = CANDS["cand"][0] if CANDS else None
+@@ -377,8 +382,10 @@
+                    if best else "후보 비교 필요")
+     draw_alpha(ax_a1, best["alpha"] if best else None, ACC)
+     setv(spl_v, fmt(m["max_splash_height"] * 100, 1, " cm") if m else "--")
+-    spl_sub.set_text((f"입수 α {fmt(entry.get('alpha_deg'))} · 밖 {fmt(m.get('over_rim_mass_peak', 0) * 1000, 0, ' g')}"
+-                      if m else "") + (" · 미리보기" if plan_src.startswith("preview") else ""))
++    mp = (resp or {}).get("metrics") or {}
++    spl_sub.set_text((f"입수 α {fmt(entry.get('alpha_deg'))} · 밖 {fmt(m.get('over_rim_mass_peak', 0) * 1000, 0, ' g')}" if m else "")
++                     + (f"\n계획 미리보기 {fmt(mp['max_splash_height'] * 100, 1, ' cm')}" + ("" if resp.get("complete") else " (중단)")
++                        if mp else ""))
+     for a_ in pos_art:
+         a_.remove()
+     pos_art.clear()
