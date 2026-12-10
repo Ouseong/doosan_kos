@@ -1,0 +1,38 @@
+--- a/isaac/furnace/sim/tactile_ai_link.py (91745c3)
++++ b/isaac/furnace/sim/tactile_ai_link.py
+@@ -237,6 +237,35 @@
+     return T
+ 
+ 
++PRESS_MM = 0.2      # 이보다 작은 핀 변위는 비접촉 (grasp_estimator.CONTACT_EPS 와 같음)
++ACTIVE_MM = 0.6     # 모델의 활성 핀 기준 (model.estimate). 양쪽 최대 깊이가 이보다 작으면 약한 접촉
++
++
++def contact_status(dp, dn, shift_p, shift_n, plate_t_m):
++    """실제 PhysX 측정으로 턱 상태·접촉 상태를 판정한다 (정답 자세 사용 안 함).
++    jaw_state     : 핀 자유 끝 간격(shift_p + shift_n) > 판 두께 + 2 mm 이면 open, 아니면 closed
++    contact_state : both (양쪽 jaw 에 눌린 핀 ≥1) / one_side / none
++    weak_contact  : both 이지만 한쪽이라도 최대 깊이 < ACTIVE_MM
++    synthetic_valid: both · 약하지 않음 · closed 일 때만 합성(scene_ray) 입력을 만든다. 아니면 0 으로 채우지 않고 보류"""
++    dpm, dnm = np.asarray(dp, float) * 1000.0, np.asarray(dn, float) * 1000.0
++    free_gap = (float(shift_p) + float(shift_n)) * 1000.0
++    jaw = "open" if free_gap > plate_t_m * 1000.0 + 2.0 else "closed"
++    np_, nn_ = int((dpm > PRESS_MM).sum()), int((dnm > PRESS_MM).sum())
++    contact = "both" if (np_ and nn_) else ("one_side" if (np_ or nn_) else "none")
++    weak = contact == "both" and min(dpm.max(), dnm.max()) < ACTIVE_MM
++    if contact != "both":
++        reason = f"contact {contact}"
++    elif weak:
++        reason = "weak contact"
++    elif jaw != "closed":
++        reason = "jaw open"
++    else:
++        reason = None
++    return {"jaw_state": jaw, "free_gap_mm": round(free_gap, 2), "contact_state": contact, "weak_contact": bool(weak),
++            "pressed_p": np_, "pressed_n": nn_, "max_depth_p_mm": round(float(dpm.max()), 3), "max_depth_n_mm": round(float(dnm.max()), 3),
++            "synthetic_valid": reason is None, "synthetic_withheld_reason": reason}
++
++
+ def recheck_decision(latest, history, now_unix, max_age_s=1.0, window_s=0.5, min_frames=2):
+     """놓기 직전 재확인 판단 (순수 함수, 테스트 대상). 로봇 동작은 하지 않고 '보정에 쓸 각도' 또는 None 과 이유를 돌려준다.
+ 

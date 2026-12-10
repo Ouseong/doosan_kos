@@ -1,0 +1,15 @@
+{
+ "condition": "same seed 202, yaw \u00b112\u00b0, speed 5, GPU 1, AI psi: new code (contact_verify_s202) vs previous code (tai_wideyaw_s202_psi)",
+ "frames_compared": "38 grasped frames per source matched by (phase, t_sim)",
+ "physx_pins_max_abs_diff_mm": {
+  "max": 0.2323,
+  "median": 0.0097
+ },
+ "synthetic_rms_diff_mm_mean": 0.115,
+ "synthetic_note": "different noise draws (the seeded RNG is now also used by added pre-grasp/close frames); two independent N(0,0.1) draws with clipping",
+ "ai_status_same": "38/38",
+ "ai_psi_abs_diff_deg": {
+  "mean": 0.35,
+  "max": 1.1
+ }
+}

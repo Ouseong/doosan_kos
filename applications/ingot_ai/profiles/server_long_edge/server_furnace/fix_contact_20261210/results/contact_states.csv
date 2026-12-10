@@ -1,0 +1,431 @@
+run,frame_id,t_sim,phase,jaw_state,contact_state,weak_contact,free_gap_mm,pressed_p,pressed_n,synthetic_valid,synthetic_withheld_reason,status,reasons
+contact_verify_slow_s202,1,0.5542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,2,0.6542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,3,0.7542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,4,0.8542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,5,0.9542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,6,1.0542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,7,1.1542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,8,1.2542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,9,1.3542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,10,1.4542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,11,1.5542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,12,1.6542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,13,1.7542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,14,1.8542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,15,1.9542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,16,2.0542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,17,2.1542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,18,2.2542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,19,2.3542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,20,2.4542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,21,2.5167,close,open,none,False,13.53,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,22,2.5417,close,closed,both,False,5.86,15,15,True,,estimate,
+contact_verify_slow_s202,23,2.5667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,24,2.5917,close,closed,both,False,6.23,15,15,True,,estimate,
+contact_verify_slow_s202,25,2.6167,close,closed,both,False,6.23,15,15,True,,estimate,
+contact_verify_slow_s202,26,2.6417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,27,2.6667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,28,2.6917,close,closed,both,False,6.23,15,15,True,,estimate,
+contact_verify_slow_s202,29,2.7167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,30,2.7417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,31,2.7667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,32,2.7917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,33,2.8167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,34,2.8417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,35,2.8667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,36,2.8917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,37,2.9167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,38,2.9417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,39,2.9667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,40,2.9917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,41,3.0167,close,closed,both,False,6.21,15,15,True,,estimate,
+contact_verify_slow_s202,42,3.0417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,43,3.0667,close,closed,both,False,6.21,15,15,True,,estimate,
+contact_verify_slow_s202,44,3.0917,close,closed,both,False,6.21,15,15,True,,estimate,
+contact_verify_slow_s202,45,3.1167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,46,3.1417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,47,3.1667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,48,3.1917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,49,3.2167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,50,3.2417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,51,3.2667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,52,3.2917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,53,3.3167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,54,3.3417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,55,3.3667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,56,3.3917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,57,3.4167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,58,3.4417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,59,3.4667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,60,3.4917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,61,3.5167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,62,3.5417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,63,3.5667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,64,3.5917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,65,3.6167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,66,3.6417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,67,3.6667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,68,3.6917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,69,3.7167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,70,3.7417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,71,3.7667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,72,3.7917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,73,3.8167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,74,3.8417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,75,3.8667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,76,3.8917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,77,3.9167,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,78,3.9417,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,79,3.9667,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,80,3.9917,close,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,81,4.0542,lift,closed,both,False,6.31,15,15,True,,estimate,
+contact_verify_slow_s202,82,4.1542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,83,4.2542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,84,4.3542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,85,4.4542,lift,closed,both,False,6.29,15,15,True,,estimate,
+contact_verify_slow_s202,86,4.5542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,87,4.6542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,88,4.7542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,89,4.8542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,90,4.9542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,91,5.0542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,92,5.1542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,93,5.2542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,94,5.3542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,95,5.4542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,96,5.5542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,97,5.6542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,98,5.7542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,99,5.8542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,100,5.9542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,101,6.0,plan,closed,both,False,6.26,15,15,True,,estimate,
+contact_verify_slow_s202,102,6.0542,reorient,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,103,6.1542,reorient,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,104,6.2542,reorient,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,105,6.3542,reorient,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,106,6.4542,reorient,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,107,6.5542,reorient,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,108,6.6542,reorient,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,109,6.7542,reorient,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,110,6.8542,reorient,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_slow_s202,111,6.9542,reorient,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,112,7.0542,reorient,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,113,7.1542,reorient,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,114,7.2542,reorient,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,115,7.3542,reorient,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_slow_s202,116,7.4542,reorient,closed,both,False,6.26,15,15,True,,estimate,
+contact_verify_slow_s202,117,7.5542,reorient,closed,both,False,6.26,15,15,True,,estimate,
+contact_verify_slow_s202,118,7.6542,reorient,closed,both,False,6.25,15,15,True,,estimate,
+contact_verify_slow_s202,119,7.7542,reorient,closed,both,False,6.25,15,15,True,,estimate,
+contact_verify_slow_s202,120,7.8542,reorient,closed,both,False,6.24,15,15,True,,estimate,
+contact_verify_slow_s202,121,7.9542,reorient,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_slow_s202,122,8.0542,reorient,closed,both,False,6.2,15,15,True,,estimate,
+contact_verify_slow_s202,123,8.1542,reorient,closed,both,False,6.18,15,15,True,,estimate,
+contact_verify_slow_s202,124,8.2542,reorient,closed,both,False,6.16,15,15,True,,estimate,
+contact_verify_slow_s202,125,8.3542,reorient,closed,both,False,6.15,15,15,True,,estimate,
+contact_verify_slow_s202,126,8.4542,reorient,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,127,8.5542,reorient,closed,both,False,6.11,15,15,True,,estimate,
+contact_verify_slow_s202,128,8.6542,reorient,closed,both,False,6.1,15,15,True,,estimate,
+contact_verify_slow_s202,129,8.7542,reorient,closed,both,False,6.09,15,15,True,,estimate,
+contact_verify_slow_s202,130,8.8542,reorient,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,131,8.9542,reorient,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,132,9.0542,drive,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_slow_s202,133,9.1542,drive,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_slow_s202,134,9.2542,drive,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_slow_s202,135,9.3542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,136,9.4542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,137,9.5542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,138,9.6542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,139,9.7542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,140,9.8542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,141,9.9542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,142,10.0542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,143,10.1542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,144,10.2542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,145,10.3542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,146,10.4542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,147,10.5542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,148,10.6542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,149,10.7542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,150,10.8542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,151,10.9542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,152,11.0542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,153,11.1542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,154,11.2542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,155,11.3542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,156,11.4542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,157,11.5542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,158,11.6542,drive,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_slow_s202,159,11.7542,drive,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_slow_s202,160,11.8542,drive,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_slow_s202,161,11.9542,drive,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_slow_s202,162,12.0542,drive,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_slow_s202,163,12.1542,drive,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_slow_s202,164,12.2542,drive,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_slow_s202,165,12.3542,drive,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_slow_s202,166,12.4542,drive,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_slow_s202,167,12.5542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,168,12.6542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,169,12.7542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,170,12.8542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,171,12.9542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,172,13.0542,drive,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,173,13.1542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,174,13.2542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,175,13.3542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,176,13.4542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,177,13.5542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,178,13.6542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,179,13.7542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,180,13.8542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,181,13.9542,drive,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,182,14.0542,raise,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,183,14.1542,raise,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_slow_s202,184,14.2542,raise,closed,both,False,6.04,15,15,True,,estimate,
+contact_verify_slow_s202,185,14.3542,raise,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_slow_s202,186,14.4542,raise,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,187,14.5542,raise,closed,both,False,6.09,15,15,True,,estimate,
+contact_verify_slow_s202,188,14.6542,raise,closed,both,False,6.09,15,15,True,,estimate,
+contact_verify_slow_s202,189,14.7542,raise,closed,both,False,6.09,15,15,True,,estimate,
+contact_verify_slow_s202,190,14.8542,raise,closed,both,False,6.09,15,15,True,,estimate,
+contact_verify_slow_s202,191,14.9542,raise,closed,both,False,6.09,15,15,True,,estimate,
+contact_verify_slow_s202,192,15.0542,raise,closed,both,False,6.09,15,15,True,,estimate,
+contact_verify_slow_s202,193,15.1542,raise,closed,both,False,6.09,15,15,True,,estimate,
+contact_verify_slow_s202,194,15.2542,raise,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,195,15.3542,raise,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,196,15.4542,raise,closed,both,False,6.08,15,15,True,,estimate,
+contact_verify_slow_s202,197,15.5542,raise,closed,both,False,6.07,15,15,True,,estimate,
+contact_verify_slow_s202,198,15.6542,raise,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_slow_s202,199,15.7542,raise,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_slow_s202,200,15.8542,raise,closed,both,False,6.04,15,15,True,,estimate,
+contact_verify_slow_s202,201,15.9542,raise,closed,both,False,6.04,15,15,True,,estimate,
+contact_verify_slow_s202,202,16.0542,raise,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_slow_s202,203,16.1542,raise,closed,both,False,6.04,15,15,True,,estimate,
+contact_verify_slow_s202,204,16.2542,raise,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_slow_s202,205,16.3542,raise,closed,both,False,6.1,15,15,True,,estimate,
+contact_verify_slow_s202,206,16.4542,raise,closed,both,False,6.11,15,15,True,,estimate,
+contact_verify_slow_s202,207,16.5542,raise,closed,both,False,6.11,15,15,True,,estimate,
+contact_verify_slow_s202,208,16.6542,raise,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_slow_s202,209,16.7542,raise,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_slow_s202,210,16.8542,raise,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,211,16.9542,raise,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,212,17.0542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,213,17.1542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,214,17.2542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,215,17.3542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,216,17.4542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,217,17.5542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,218,17.6542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,219,17.7542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,220,17.8542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,221,17.9542,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,222,18.0,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,223,18.0542,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,224,18.1542,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,225,18.2542,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,226,18.3542,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,227,18.4542,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,228,18.5542,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,229,18.6542,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,230,18.7542,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,231,18.8,release,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_slow_s202,232,18.8542,release,open,none,False,61.77,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,233,18.9542,release,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,234,19.0542,release,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,235,19.1542,release,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,236,19.2542,release,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,237,19.3542,release,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,238,19.4542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,239,19.5542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,240,19.6542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,241,19.7542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,242,19.8542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,243,19.9542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,244,20.0542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,245,20.1542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,246,20.2542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,247,20.3542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,248,20.4542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,249,20.5542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,250,20.6542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,251,20.7542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,252,20.8542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,253,20.9542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,254,21.0542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,255,21.1542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,256,21.2542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_slow_s202,257,21.3542,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,1,0.5542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,2,0.6542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,3,0.7542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,4,0.8542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,5,0.9542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,6,1.0542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,7,1.1542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,8,1.2542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,9,1.3542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,10,1.4542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,11,1.5542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,12,1.6542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,13,1.7542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,14,1.8542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,15,1.9542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,16,2.0542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,17,2.1542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,18,2.2542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,19,2.3542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,20,2.4542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_oneside,21,2.5167,close,open,one_side,False,14.05,15,0,False,contact one_side,abstain,synthetic input withheld: contact one_side
+contact_verify_oneside,22,2.5417,close,closed,one_side,False,9.56,15,0,False,contact one_side,abstain,synthetic input withheld: contact one_side
+contact_verify_oneside,23,2.5667,close,closed,one_side,False,8.85,15,0,False,contact one_side,abstain,synthetic input withheld: contact one_side
+contact_verify_oneside,24,2.5917,close,closed,one_side,False,8.52,15,0,False,contact one_side,abstain,synthetic input withheld: contact one_side
+contact_verify_oneside,25,2.6167,close,closed,one_side,False,8.35,15,0,False,contact one_side,abstain,synthetic input withheld: contact one_side
+contact_verify_oneside,26,2.6417,close,closed,both,True,8.26,15,6,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,27,2.6667,close,closed,both,True,8.21,15,10,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,28,2.6917,close,closed,both,True,8.18,15,13,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,29,2.7167,close,closed,both,True,8.16,15,14,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,30,2.7417,close,closed,both,True,8.14,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,31,2.7667,close,closed,both,True,8.13,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,32,2.7917,close,closed,both,True,8.12,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,33,2.8167,close,closed,both,True,8.12,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,34,2.8417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,35,2.8667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,36,2.8917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,37,2.9167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,38,2.9417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,39,2.9667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,40,2.9917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,41,3.0167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,42,3.0417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,43,3.0667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,44,3.0917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,45,3.1167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,46,3.1417,close,closed,both,True,8.12,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,47,3.1667,close,closed,both,True,8.12,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,48,3.1917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,49,3.2167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,50,3.2417,close,closed,both,True,8.12,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,51,3.2667,close,closed,both,True,8.12,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,52,3.2917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,53,3.3167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,54,3.3417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,55,3.3667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,56,3.3917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,57,3.4167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,58,3.4417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,59,3.4667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,60,3.4917,close,closed,both,True,8.12,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,61,3.5167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,62,3.5417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,63,3.5667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,64,3.5917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,65,3.6167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,66,3.6417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,67,3.6667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,68,3.6917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,69,3.7167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,70,3.7417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,71,3.7667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,72,3.7917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,73,3.8167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,74,3.8417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,75,3.8667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,76,3.8917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,77,3.9167,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,78,3.9417,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,79,3.9667,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,80,3.9917,close,closed,both,True,8.11,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,81,4.0542,lift,closed,both,True,8.04,15,15,False,weak contact,abstain,synthetic input withheld: weak contact
+contact_verify_oneside,82,4.1542,lift,closed,both,False,7.09,15,15,True,,estimate,
+contact_verify_oneside,83,4.2542,lift,closed,both,False,6.31,15,15,True,,estimate,
+contact_verify_oneside,84,4.3542,lift,closed,both,False,6.29,15,15,True,,estimate,
+contact_verify_oneside,85,4.4542,lift,closed,both,False,6.29,15,15,True,,estimate,
+contact_verify_oneside,86,4.5542,lift,closed,both,False,6.26,15,15,True,,estimate,
+contact_verify_oneside,87,4.6542,lift,closed,both,False,6.29,15,15,True,,estimate,
+contact_verify_oneside,88,4.7542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_oneside,89,4.8542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_oneside,90,4.9542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_oneside,91,5.0542,lift,closed,both,False,6.25,15,15,True,,estimate,
+contact_verify_oneside,92,5.1542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_oneside,93,5.2542,lift,closed,both,False,6.3,15,15,True,,estimate,
+contact_verify_oneside,94,5.3542,lift,closed,both,False,6.26,15,15,True,,estimate,
+contact_verify_oneside,95,5.4542,lift,closed,both,False,6.26,15,15,True,,estimate,
+contact_verify_oneside,96,5.5542,lift,closed,both,False,6.24,15,15,True,,estimate,
+contact_verify_oneside,97,5.6542,lift,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_oneside,98,5.7542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_oneside,99,5.8542,lift,closed,both,False,6.25,15,15,True,,estimate,
+contact_verify_oneside,100,5.9542,lift,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_oneside,101,6.0,plan,closed,both,False,6.26,15,15,True,,estimate,
+contact_verify_oneside,102,6.0542,hold,closed,both,False,6.25,15,15,True,,estimate,
+contact_verify_oneside,103,6.1542,hold,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_oneside,104,6.2542,hold,closed,both,False,6.27,15,15,True,,estimate,
+contact_verify_oneside,105,6.3542,hold,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_oneside,106,6.4542,hold,closed,both,False,6.29,15,15,True,,estimate,
+contact_verify_oneside,107,6.5542,hold,closed,both,False,6.29,15,15,True,,estimate,
+contact_verify_oneside,108,6.6542,hold,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_oneside,109,6.7542,hold,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_oneside,110,6.8542,hold,closed,both,False,6.28,15,15,True,,estimate,
+contact_verify_oneside,111,6.9542,hold,closed,both,False,6.25,15,15,True,,estimate,
+contact_verify_s202,1,0.1542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,2,0.2542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,3,0.3542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,4,0.4542,approach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,5,0.5542,reach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,6,0.6542,reach,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,7,0.8042,close,closed,both,False,6.43,15,15,True,,estimate,
+contact_verify_s202,8,0.9042,close,closed,both,False,6.24,15,15,True,,estimate,
+contact_verify_s202,9,1.0042,close,closed,both,False,6.25,15,15,True,,estimate,
+contact_verify_s202,10,1.1042,lift,closed,both,False,6.36,15,15,True,,estimate,
+contact_verify_s202,11,1.2042,lift,closed,both,False,6.36,15,15,True,,estimate,
+contact_verify_s202,12,1.3042,lift,closed,both,False,6.3,15,15,True,,estimate,
+contact_verify_s202,13,1.4042,lift,closed,both,False,6.21,15,15,True,,estimate,
+contact_verify_s202,14,1.45,plan,closed,both,False,6.16,15,15,True,,estimate,
+contact_verify_s202,15,1.5042,reorient,closed,both,False,6.33,15,15,True,,estimate,
+contact_verify_s202,16,1.6042,reorient,closed,both,False,6.39,15,15,True,,estimate,
+contact_verify_s202,17,1.7042,reorient,closed,both,False,6.35,15,15,True,,estimate,
+contact_verify_s202,18,1.8042,reorient,closed,both,False,6.26,15,15,True,,estimate,
+contact_verify_s202,19,1.9042,reorient,closed,both,False,6.18,15,15,True,,estimate,
+contact_verify_s202,20,2.0042,reorient,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_s202,21,2.1042,drive,closed,both,False,5.96,15,15,True,,estimate,
+contact_verify_s202,22,2.2042,drive,closed,both,False,6.03,15,15,True,,estimate,
+contact_verify_s202,23,2.3042,drive,closed,both,False,6.17,15,15,True,,estimate,
+contact_verify_s202,24,2.4042,drive,closed,both,False,6.18,15,15,True,,estimate,
+contact_verify_s202,25,2.5042,drive,closed,both,False,6.17,15,15,True,,estimate,
+contact_verify_s202,26,2.6042,drive,closed,both,False,6.15,15,15,True,,estimate,
+contact_verify_s202,27,2.7042,drive,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_s202,28,2.8042,drive,closed,both,False,6.11,15,15,True,,estimate,
+contact_verify_s202,29,2.9042,drive,closed,both,False,6.09,15,15,True,,estimate,
+contact_verify_s202,30,3.0042,drive,closed,both,False,6.06,15,15,True,,estimate,
+contact_verify_s202,31,3.1042,drive,closed,both,False,6.05,15,15,True,,estimate,
+contact_verify_s202,32,3.2042,drive,closed,both,False,6.11,15,15,True,,estimate,
+contact_verify_s202,33,3.3042,drive,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_s202,34,3.4042,drive,closed,both,False,6.16,15,15,True,,estimate,
+contact_verify_s202,35,3.5042,drive,closed,both,False,6.18,15,15,True,,estimate,
+contact_verify_s202,36,3.6042,drive,closed,both,False,6.2,15,15,True,,estimate,
+contact_verify_s202,37,3.7042,drive,closed,both,False,6.22,15,15,True,,estimate,
+contact_verify_s202,38,3.775,raise,closed,both,False,6.02,15,15,True,,estimate,
+contact_verify_s202,39,3.875,raise,closed,both,False,6.25,15,15,True,,estimate,
+contact_verify_s202,40,3.975,raise,closed,both,False,6.16,15,15,True,,estimate,
+contact_verify_s202,41,4.075,raise,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_s202,42,4.175,raise,closed,both,False,6.23,15,15,True,,estimate,
+contact_verify_s202,43,4.275,raise,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_s202,44,4.375,hold,closed,both,False,6.11,15,15,True,,estimate,
+contact_verify_s202,45,4.475,hold,closed,both,False,6.1,15,15,True,,estimate,
+contact_verify_s202,46,4.575,hold,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_s202,47,4.675,hold,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_s202,48,4.7208,recheck,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_s202,49,4.775,recheck,closed,both,False,6.11,15,15,True,,estimate,
+contact_verify_s202,50,4.875,recheck,closed,both,False,6.11,15,15,True,,estimate,
+contact_verify_s202,51,4.975,recheck,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_s202,52,5.075,recheck,closed,both,False,6.14,15,15,True,,estimate,
+contact_verify_s202,53,5.175,recheck,closed,both,False,6.13,15,15,True,,estimate,
+contact_verify_s202,54,5.275,recheck,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_s202,55,5.375,recheck,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_s202,56,5.475,recheck,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_s202,57,5.5208,release,closed,both,False,6.12,15,15,True,,estimate,
+contact_verify_s202,58,5.575,release,open,none,False,61.77,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,59,5.6958,after,open,none,False,62.0,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,60,5.7958,after,open,none,False,62.04,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,61,5.8958,after,open,none,False,62.04,0,0,False,contact none,abstain,synthetic input withheld: contact none
+contact_verify_s202,62,5.9958,after,open,none,False,62.02,0,0,False,contact none,abstain,synthetic input withheld: contact none

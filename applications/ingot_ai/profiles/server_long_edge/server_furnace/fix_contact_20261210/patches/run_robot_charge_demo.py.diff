@@ -1,0 +1,119 @@
+--- a/isaac/furnace/run_robot_charge_demo.py (91745c3)
++++ b/isaac/furnace/run_robot_charge_demo.py
+@@ -65,6 +65,8 @@
+                 help="AI 추정을 놓는 자세 계산에 쓰기: off = 관찰만, psi = 면내 각만 AI (기울기·위치는 기존 핀 기하 추정), "
+                      "all = 회전 3 축 AI. 보류/오래된 입력이면 쓰지 않고 기존 경로 유지")
+ ap.add_argument("--run_id", default=None)
++ap.add_argument("--place_dz_mm", type=float, default=0.0,
++                help="검증용: 잉곳·받침목을 두께(수직) 방향으로 이만큼 올린다. 로봇은 명목 위치를 그대로 쓴다 → 한쪽 턱이 먼저 닿는 상황")
+ ap.add_argument("--fixture_probe", action="store_true",
+                 help="지그 고정 다중 측정 (floor): 잉곳을 kinematic(고정) 으로 두고, 지그 축(긴 변)을 따라 첫 파지 기준 "
+                      "--probe_offsets 위치에서 잡았다 놓기를 반복하며 핀을 기록한다. 들어 올리기/놓기/용해로 없음. 모델 결과로 움직이지 않는다")
+@@ -190,6 +192,9 @@
+     T_WP0 = T_WP0_nom.copy()
+     T_WP0[:3, 3] += R_WP0[:, 1] * place["along_m"] + R_WP0[:, 2] * place["toward_robot_m"]
+     print(f"[fixture] 지그 배치 (GT, 평가 전용): {place}, 그리퍼 면내 각 {probe_theta:.2f}°", flush=True)
++if args.pick == "floor" and args.place_dz_mm:
++    T_WP0[2, 3] += args.place_dz_mm / 1000.0
++    print(f"[demo] 검증용 수직 배치 오차 {args.place_dz_mm:+.1f} mm (로봇 명목 위치는 그대로)", flush=True)
+ dx_e, dz_e, ry_e = args.grasp_err
+ T_WP0[:3, 3] += R_WP @ np.array([dx_e, 0.0, 0.0]) + np.array([0, 0, 0])
+ plate_path = "/World/metal_plate"
+@@ -229,7 +234,7 @@
+     for k, sx in enumerate((-1, 1)):
+         c = UsdGeom.Cube.Define(stage, f"/World/Dunnage/bar{k}")
+         c.CreateSizeAttr(1.0)
+-        dh = ip["dunnage_height_m"]
++        dh = ip["dunnage_height_m"] + args.place_dz_mm / 1000.0
+         U._set_xf(c, (INGOT_XY[0] + sx * ip["dunnage_x_m"], INGOT_XY[1], dh / 2), (0, 0, 0),
+                   s=(ip["dunnage_size_m"][0], ip["dunnage_size_m"][1], dh))
+         U.bind(c, wood)
+@@ -711,7 +716,8 @@
+ if args.tactile_ai:
+     from tactile_ai_link import (ANGLE_KEYS, PROFILE, TactileAI, T_GO, T_SP_with_ai, alpha_deg,  # noqa: E402
+                                  angles_from_R, atomic_json, near_edge_mm, plate_normal_world_from_ai,
+-                                 position_scope_ok, projected_grasp_mm, angle_scope_from_position, recheck_decision)
++                                 position_scope_ok, projected_grasp_mm, angle_scope_from_position, recheck_decision,
++                                 contact_status)
+     TAI = TactileAI(args.tactile_ai)
+     tai = {"frame_id": 0, "rng": np.random.default_rng(args.seed if args.seed is not None else 0),
+            "run_id": args.run_id or f"{args.tag}_seed{args.seed}_{time.strftime('%Y%m%d_%H%M%S')}",
+@@ -749,20 +755,37 @@
+     recs = {"isaac_pins": TAI.record_from_scene_pins(dp, dn, sp, sn)}
+     atomic_json(os.path.join(tai["dir"], "tactile_contact_isaac_pins.json"), recs["isaac_pins"])
+     _ray = os.path.join(tai["dir"], "tactile_contact_scene_ray.json")
+-    rec, _, why = TAI.record_from_scene_pose(G_gt, _ray, rng=tai["rng"])          # 각도 모델 범위 (scope angle)
+-    ray_scope = "angle"
+-    if rec is None and TAI.pos_model is not None:                                  # 각도 범위 밖: 위치 모델 범위로만 다시
+-        rec, _, why2 = TAI.record_from_scene_pose(G_gt, _ray, rng=tai["rng"], scope="position")
+-        ray_scope = "position_only" if rec is not None else "rejected"
+-    recs["scene_ray"] = rec if rec is not None else {"source": "synthetic_scene_ray_model", "adapter_rejected": why,
+-                                                     "timestamp_unix_s": wall}
++    # 실제 PhysX 측정으로 턱·접촉 상태 판정. 합성(scene_ray) 센서는 상대 자세만 보므로 턱이 열려도 핀을 눌린 것으로 만든다 →
++    # 양쪽 접촉·약하지 않음·턱 닫힘일 때만 합성 입력을 만들고, 아니면 0 으로 채우지 않고 '보류' 로 기록한다.
++    # PhysX 핀 원본(recs['isaac_pins'])은 항상 그대로 남긴다.
++    cs = contact_status(dp, dn, sp, sn, t_)
++    recs["isaac_pins"]["contact"] = cs
++    rec, why, ray_scope = None, None, "withheld"
++    if cs["synthetic_valid"]:
++        rec, _, why = TAI.record_from_scene_pose(G_gt, _ray, rng=tai["rng"])      # 각도 모델 범위 (scope angle)
++        ray_scope = "angle"
++        if rec is None and TAI.pos_model is not None:                              # 각도 범위 밖: 위치 모델 범위로만 다시
++            rec, _, why2 = TAI.record_from_scene_pose(G_gt, _ray, rng=tai["rng"], scope="position")
++            ray_scope = "position_only" if rec is not None else "rejected"
++    if rec is not None:
++        rec["synthetic_valid"] = True
++        rec["contact"] = cs
++        recs["scene_ray"] = rec
++    elif not cs["synthetic_valid"]:
++        recs["scene_ray"] = {"source": "synthetic_scene_ray_model", "synthetic_valid": False,
++                             "synthetic_withheld": cs["synthetic_withheld_reason"], "contact": cs, "timestamp_unix_s": wall}
++    else:
++        recs["scene_ray"] = {"source": "synthetic_scene_ray_model", "synthetic_valid": True, "adapter_rejected": why,
++                             "contact": cs, "timestamp_unix_s": wall}
+     gt = {"angles_deg": angles_from_R(G_gt[:3, :3]), "near_edge_G_mm": near_edge_mm(G_gt, W_),
+           "projected_grasp_mm": projected_grasp_mm(G_gt, W_), "alpha_now_deg": alpha_deg((R_WS @ T_SP_gt[:3, :3])[:, 0])}
+     preds, pos_preds, ai_alpha = {}, {}, {}
+     for src, r in recs.items():
+         if "left_depth_mm" not in r:
++            why_ = (f"synthetic input withheld: {r['synthetic_withheld']}" if r.get("synthetic_withheld")
++                    else "adapter_rejected: " + str(r.get("adapter_rejected")))
+             p = {"status": "abstain", "angles_deg": None, "candidate_angles_deg": None, "input_source": r["source"],
+-                 "reasons": ["adapter_rejected: " + str(r.get("adapter_rejected"))], "timestamp_unix_s": wall}
++                 "reasons": [why_], "timestamp_unix_s": wall}
+             pp = {"status": "abstain", "position_mm": None, "reasons": p["reasons"]}
+         else:
+             if src == "scene_ray" and ray_scope == "position_only":
+@@ -795,7 +818,10 @@
+         tai["pred_f"].write(json.dumps({**head, "prediction": p, "position_prediction": pp}, default=float) + "\n")
+         est, cand, itv = p.get("angles_deg") or {}, p.get("candidate_angles_deg") or {}, p.get("interval_halfwidth_deg") or {}
+         row = {**head, "profile": PROFILE, "seed": args.seed, "status": p["status"], "reasons": ";".join(p.get("reasons", [])),
+-               "angle_scope": p.get("angle_scope"),
++               "angle_scope": p.get("angle_scope"), "jaw_state": cs["jaw_state"], "contact_state": cs["contact_state"],
++               "weak_contact": cs["weak_contact"], "free_gap_mm": cs["free_gap_mm"], "pressed_p": cs["pressed_p"],
++               "pressed_n": cs["pressed_n"], "synthetic_valid": cs["synthetic_valid"],
++               "synthetic_withheld_reason": cs["synthetic_withheld_reason"],
+                "contact_count": p.get("contact_count"), "gap_mm": r.get("gap_mm")}
+         for k, nm in zip(ANGLE_KEYS, ("psi", "beta", "gamma")):
+             row[f"true_{nm}_deg"] = gt["angles_deg"][k]
+@@ -818,7 +844,7 @@
+         tai["rows"].append(row)
+     tai["inputs_f"].flush(); tai["pred_f"].flush()
+     tai["last"] = {"run_id": tai["run_id"], "seed": args.seed, "frame_id": fid, "t_sim": t, "timestamp_unix_s": wall,
+-                   "phase": phase, "primary_source": args.tactile_ai_source, "use_mode": args.tactile_ai_use,
++                   "phase": phase, "primary_source": args.tactile_ai_source, "use_mode": args.tactile_ai_use, "contact": cs,
+                    "inputs": recs, "predictions": preds, "position_predictions": pos_preds, "ai_alpha_now_deg": ai_alpha,
+                    "scene_ray_scope": ray_scope, "gt_eval_only": gt,
+                    "position_estimate": ("position model v1 (observation only; never used for robot motion)"
+@@ -1153,8 +1179,9 @@
+             attached = t
+         if live and k % 24 == 0:
+             write_pins(phase)
+-        if TAI is not None and phase in GRASPED and k % 24 == 12:   # 0.1 s 마다 (파지 중, 놓기 전)
+-            tactile_frame(phase)
++        if TAI is not None and ((phase in GRASPED or phase in ("approach", "reach", "release", "after")) and k % 24 == 12
++                                or (phase == "close" and k % 6 == 3)):   # 닫기는 촘촘히 (한쪽 접촉 순간 확인)
++            tactile_frame(phase)                                 # 0.1 s 마다: 파지 전 · 파지 중 · 놓은 뒤 (접촉 상태 기록)
+         if FIX and phase.startswith("measure") and k == n - 1:
+             fixture_measure(int(phase[len("measure"):]))
+         if k % 6 == 0:
