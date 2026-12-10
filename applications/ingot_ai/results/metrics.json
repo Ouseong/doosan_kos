@@ -1,0 +1,117 @@
+{
+  "training_samples": 18000,
+  "calibration_samples": 2500,
+  "training_seed": 310,
+  "calibration_seed": 311,
+  "angle_names": [
+    "in_plane_psi_deg",
+    "tilt_beta_deg",
+    "tilt_gamma_deg"
+  ],
+  "plate_mm": [
+    210,
+    297,
+    1
+  ],
+  "training_angles_deg": [
+    [
+      -75,
+      75
+    ],
+    [
+      -10,
+      10
+    ],
+    [
+      -10,
+      10
+    ]
+  ],
+  "real_world_validated": false,
+  "isaac_runtime_validated": false,
+  "scope": "known near-end grasp, synthetic rigid plate with ray/pad-blur approximation",
+  "tests": {
+    "held_out": {
+      "samples": 2000,
+      "seed": 312,
+      "mae_deg": [
+        3.433581908056829,
+        1.2901624671940857,
+        1.1840886034110618
+      ],
+      "p90_abs_error_deg": [
+        6.9269476664677905,
+        2.8615057069560272,
+        2.6480972143082315
+      ],
+      "accepted_count": 1750,
+      "acceptance_rate": 0.875,
+      "accepted_mae_deg": [
+        3.2376265573758496,
+        1.260377367851838,
+        0.9999253146572831
+      ],
+      "marginal_interval_coverage": [
+        0.915,
+        0.8965,
+        0.9165
+      ],
+      "depth_noise_mm": 0.1,
+      "dead_pin_probability": 0
+    },
+    "noise_shift": {
+      "samples": 2000,
+      "seed": 313,
+      "mae_deg": [
+        4.113067173118475,
+        1.5015065542072485,
+        1.5118578445188
+      ],
+      "p90_abs_error_deg": [
+        8.58479553487608,
+        3.189841627110611,
+        3.334447862477169
+      ],
+      "accepted_count": 986,
+      "acceptance_rate": 0.493,
+      "accepted_mae_deg": [
+        3.1365155147736568,
+        1.3628639231941604,
+        1.2159239746992316
+      ],
+      "marginal_interval_coverage": [
+        0.986,
+        0.936,
+        0.932
+      ],
+      "depth_noise_mm": 0.3,
+      "dead_pin_probability": 0.02
+    }
+  },
+  "unobservable_full_contact_example": {
+    "status": "abstain",
+    "angles_deg": null,
+    "candidate_angles_deg": {
+      "in_plane_psi_deg": 1.169123805313941,
+      "tilt_beta_deg": -0.18240101932543107,
+      "tilt_gamma_deg": 0.5864243374232544
+    },
+    "interval_halfwidth_deg": {
+      "in_plane_psi_deg": 127.53586010390315,
+      "tilt_beta_deg": 4.093911890825931,
+      "tilt_gamma_deg": 2.4088660061815688
+    },
+    "reasons": [
+      "edge_not_visible_in_plane_angle_unobservable",
+      "in_plane_interval_too_wide"
+    ],
+    "contact_count": 25,
+    "model_version": "ingot-210x297x1-v1",
+    "synthetic_only": true,
+    "real_world_validated": false,
+    "robot_command_issued": false,
+    "interval_note": "Marginal 90% split-conformal interval under the synthetic calibration distribution only"
+  },
+  "numpy_version": "2.1.3",
+  "sklearn_version": "1.6.1"
+}

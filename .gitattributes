@@ -4,3 +4,4 @@
 *.launch.py text eol=lf
 Dockerfile text eol=lf
 entrypoint.sh text eol=lf
+*.npz binary

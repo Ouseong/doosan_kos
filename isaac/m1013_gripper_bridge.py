@@ -32,6 +32,9 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--topic",      default="dsr01/joint_states")
 parser.add_argument("--real_topic", default="dsr01_real/joint_states")
 parser.add_argument("--headless",   action="store_true")
+parser.add_argument("--tactile-ai-input", default=None,
+                    help="Optional calibrated 50-pin JSON stream. Read-only AI; no robot commands.")
+parser.add_argument("--tactile-ai-output", default="/tmp/ingot_angle_prediction.json")
 parser.add_argument("--robot_usd",   default="/tmp/m1013_v2/m1013_full.usda")
 parser.add_argument("--gripper_dir", default="/kos_workspace/usd/sim_gripper",
                     help="build_from_sim_gripper.py 가 만든 STL/meta.json 폴더")
@@ -709,9 +712,19 @@ import time as _time
 LOOP_DT = 1.0 / 60.0
 _next_step_t = _time.time()
 
+# Optional observer only: preserve the existing scene and ROS motion path.
+_tactile_ai = None
+if args.tactile_ai_input:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                  "applications"))
+    from ingot_ai.observer import AngleObserver
+    _tactile_ai = AngleObserver(args.tactile_ai_input, args.tactile_ai_output)
+
 try:
     while app.is_running() and not _stop["flag"]:
         spin_pending()
+        if _tactile_ai is not None:
+            _tactile_ai.poll()
 
         # ── M1013 관절 제어 ────────────────────────────────────────────
         if ros_node.robot_joints is not None:
