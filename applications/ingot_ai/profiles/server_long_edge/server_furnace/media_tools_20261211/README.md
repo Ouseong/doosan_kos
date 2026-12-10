@@ -15,5 +15,7 @@
   - `make_splash_compare_video.py`: V4.
   - `make_angle_candidates_figure.py`: P5.
   - `run_media.sh`: V1·V2·V3 실행.
+  - `make_ui_zoom_media.py`: V5(UI 확대 영상)와 P6(UI 확대 사진 4장). 기존 V1·V2·V3 실행 기록만 다시 렌더해요(Isaac 재실행 없음).
+- **`run_tactile_panel_reason_labels.py.diff`:** 보류 사유 라벨 한글화(접촉 없음 / 한쪽 접촉 / 약한 접촉 / 턱 열림). 위 패널 패치 다음에 적용해요. 표시 문구만 바뀌어요.
 
 **알려진 한계:** 처음 렌더되는 카메라는 자동 노출이 맞기 전이라 검게 나올 수 있어요. 그래서 P2 고정 카메라와 P3 첫 근접 사진은 쓰지 않고, 추적 카메라 사진을 썼어요.

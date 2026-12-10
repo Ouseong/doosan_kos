@@ -1,0 +1,12 @@
+--- a/isaac/furnace/run_tactile_panel.py (media patch applied)
++++ b/isaac/furnace/run_tactile_panel.py
+@@ -322,7 +322,8 @@
+            mkbtn(0.605, "실행", lambda _e: request("demo"), col="#9a3412"),
+            mkbtn(0.80, "상세 보기", toggle_details, w=0.18)]
+ 
+-SHORT = (("fewer than 2", "AI 보류 지속"), ("deadband", "변화 작음"), ("IK failed", "IK 실패"),
++SHORT = (("contact none", "접촉 없음"), ("contact one_side", "한쪽 접촉"), ("weak contact", "약한 접촉"), ("jaw open", "턱 열림"),
++         ("fewer than 2", "AI 보류 지속"), ("deadband", "변화 작음"), ("IK failed", "IK 실패"),
+          ("touch the melt", "용탕 접촉 위험"), ("no release target", "목표 없음"), ("stale", "오래된 측정"), ("future-dated", "오래된 측정"), ("gap_outside", "범위 밖 (간격)"),
+          ("unsupported reference gap", "범위 밖 (간격)"), ("outside", "범위 밖"), ("adapter_rejected", "범위 밖"),
+          ("envelope", "범위 밖"), ("insufficient", "관측 부족"), ("edge_not_visible", "관측 부족"),

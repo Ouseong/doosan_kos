@@ -88,5 +88,35 @@
   "duration_s": 5.2,
   "bytes": 1310262,
   "under_15000000_bytes": true
+ },
+ {
+  "file": "V5_ui_zoom_seed202.mp4",
+  "codec": "h264",
+  "resolution": "1280x720",
+  "fps": "15/1",
+  "audio_streams": 0,
+  "duration_s": 21.47,
+  "bytes": 350947,
+  "under_15000000_bytes": true
+ },
+ {
+  "file": "P6_ui_zoom_normal.png",
+  "resolution": "2112x1571",
+  "bytes": 175389
+ },
+ {
+  "file": "P6_ui_zoom_partial_depth_only.png",
+  "resolution": "2112x1571",
+  "bytes": 182924
+ },
+ {
+  "file": "P6_ui_zoom_abstain.png",
+  "resolution": "2112x1571",
+  "bytes": 166913
+ },
+ {
+  "file": "P6_ui_zoom_no_grasp.png",
+  "resolution": "2112x1571",
+  "bytes": 139666
  }
 ]
