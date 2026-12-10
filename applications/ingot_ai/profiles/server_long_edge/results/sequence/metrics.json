@@ -1,0 +1,186 @@
+{
+  "training": 24000,
+  "calibration": 3000,
+  "seeds": [
+    510,
+    511,
+    512,
+    513
+  ],
+  "synthetic_only": true,
+  "fixture_axis_known": true,
+  "object_fixed": true,
+  "isaac_validated": false,
+  "tests": {
+    "held_out": {
+      "1": {
+        "samples": 1500,
+        "accepted": 27,
+        "acceptance_rate": 0.018,
+        "all_mae_mm": [
+          59.668671684640856,
+          1.5650304993669217
+        ],
+        "accepted_mean_distance_mm": 2.981371821830847,
+        "accepted_p90_distance_mm": 4.183879927656593,
+        "accepted_within_5mm_rate": 0.9259259259259259,
+        "marginal_coverage": [
+          0.91,
+          0.8986666666666666
+        ]
+      },
+      "3": {
+        "samples": 1500,
+        "accepted": 504,
+        "acceptance_rate": 0.336,
+        "all_mae_mm": [
+          19.943236608935223,
+          1.501147152019584
+        ],
+        "accepted_mean_distance_mm": 2.3604066152516627,
+        "accepted_p90_distance_mm": 4.099072291536072,
+        "accepted_within_5mm_rate": 0.9642857142857143,
+        "marginal_coverage": [
+          0.91,
+          0.9013333333333333
+        ]
+      },
+      "5": {
+        "samples": 1500,
+        "accepted": 1243,
+        "acceptance_rate": 0.8286666666666667,
+        "all_mae_mm": [
+          3.8987375696661473,
+          1.3326417974604192
+        ],
+        "accepted_mean_distance_mm": 3.618319012934046,
+        "accepted_p90_distance_mm": 6.488901342202352,
+        "accepted_within_5mm_rate": 0.8439259855189059,
+        "marginal_coverage": [
+          0.9,
+          0.9106666666666666
+        ]
+      },
+      "7": {
+        "samples": 1500,
+        "accepted": 1377,
+        "acceptance_rate": 0.918,
+        "all_mae_mm": [
+          1.7673352481383824,
+          1.3122957518144573
+        ],
+        "accepted_mean_distance_mm": 2.4051008692297318,
+        "accepted_p90_distance_mm": 4.123473482652236,
+        "accepted_within_5mm_rate": 0.953522149600581,
+        "marginal_coverage": [
+          0.92,
+          0.9146666666666666
+        ]
+      },
+      "early_stop": {
+        "samples": 1500,
+        "accepted": 1435,
+        "acceptance_rate": 0.9566666666666667,
+        "all_mae_mm": [
+          2.8200794847464645,
+          1.2993743743000463
+        ],
+        "accepted_mean_distance_mm": 3.4376989848927746,
+        "accepted_p90_distance_mm": 5.878787971690061,
+        "accepted_within_5mm_rate": 0.8606271777003485,
+        "mean_probes": 4.609333333333334,
+        "probe_count_histogram": {
+          "1": 27,
+          "3": 478,
+          "5": 756,
+          "7": 239
+        }
+      }
+    },
+    "noise_and_motion_shift": {
+      "1": {
+        "samples": 1500,
+        "accepted": 1,
+        "acceptance_rate": 0.0006666666666666666,
+        "all_mae_mm": [
+          63.09525785415369,
+          1.7487211407381855
+        ],
+        "accepted_mean_distance_mm": 1.2297685638040494,
+        "accepted_p90_distance_mm": 1.2297685638040494,
+        "accepted_within_5mm_rate": 1.0,
+        "marginal_coverage": [
+          0.9626666666666667,
+          0.962
+        ]
+      },
+      "3": {
+        "samples": 1500,
+        "accepted": 126,
+        "acceptance_rate": 0.084,
+        "all_mae_mm": [
+          22.941580036036665,
+          1.818787639094596
+        ],
+        "accepted_mean_distance_mm": 3.030690442183157,
+        "accepted_p90_distance_mm": 5.058680193839566,
+        "accepted_within_5mm_rate": 0.8968253968253969,
+        "marginal_coverage": [
+          0.9753333333333334,
+          0.972
+        ]
+      },
+      "5": {
+        "samples": 1500,
+        "accepted": 408,
+        "acceptance_rate": 0.272,
+        "all_mae_mm": [
+          7.2537876980195835,
+          1.5941316334093798
+        ],
+        "accepted_mean_distance_mm": 4.486834911980007,
+        "accepted_p90_distance_mm": 8.795720514721523,
+        "accepted_within_5mm_rate": 0.7254901960784313,
+        "marginal_coverage": [
+          0.9806666666666667,
+          0.984
+        ]
+      },
+      "7": {
+        "samples": 1500,
+        "accepted": 415,
+        "acceptance_rate": 0.27666666666666667,
+        "all_mae_mm": [
+          4.485971059427385,
+          1.5101551978645191
+        ],
+        "accepted_mean_distance_mm": 3.3556776001436504,
+        "accepted_p90_distance_mm": 6.319492779585756,
+        "accepted_within_5mm_rate": 0.8048192771084337,
+        "marginal_coverage": [
+          0.994,
+          0.9906666666666667
+        ]
+      },
+      "early_stop": {
+        "samples": 1500,
+        "accepted": 715,
+        "acceptance_rate": 0.4766666666666667,
+        "all_mae_mm": [
+          4.251737239352792,
+          1.4877211936639656
+        ],
+        "accepted_mean_distance_mm": 3.9796196518585143,
+        "accepted_p90_distance_mm": 7.363721750568052,
+        "accepted_within_5mm_rate": 0.7664335664335664,
+        "mean_probes": 6.1786666666666665,
+        "probe_count_histogram": {
+          "1": 1,
+          "3": 125,
+          "5": 363,
+          "7": 1011
+        }
+      }
+    }
+  }
+}

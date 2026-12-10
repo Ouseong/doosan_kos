@@ -1,0 +1,29 @@
+{
+  "status": "estimate",
+  "position_mm": {
+    "along_edge_y": 24.00589665248661,
+    "inward_z": 13.153831970492051
+  },
+  "candidate_position_mm": {
+    "along_edge_y": 24.00589665248661,
+    "inward_z": 13.153831970492051
+  },
+  "interval_halfwidth_mm": {
+    "along_edge_y": 4.500447959423903,
+    "inward_z": 3.2767455529481686
+  },
+  "axis_accepted": {
+    "along_edge_y": true,
+    "inward_z": true
+  },
+  "reasons": [],
+  "model_version": "fixture-sequence-7-v1",
+  "interval_kind": "marginal_90_percent_synthetic_fixed_probe_count_not_optional_stopping_guarantee",
+  "probes_received": 7,
+  "probes_used": 7,
+  "position_reference": "FIRST probe projected gripper origin in plate near-edge frame",
+  "synthetic_only": true,
+  "real_world_validated": false,
+  "robot_command_issued": false,
+  "next_probe": null
+}
