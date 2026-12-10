@@ -1,0 +1,224 @@
+{
+ "run_id": "fix_s303",
+ "seed": 303,
+ "place_gt": {
+  "along_m": -0.05711351617186941,
+  "toward_robot_m": -0.0013308508661656155,
+  "yaw_deg": 0.0
+ },
+ "gripper_inplane_deg_gt": 6.15390479786682,
+ "first_probe_truth": {
+  "angles_deg": {
+   "in_plane_psi_deg": 6.152200010284124,
+   "tilt_beta_deg": 0.007655282287904441,
+   "tilt_gamma_deg": -0.002924557457113102
+  },
+  "projected_grasp_mm": [
+   -0.02249453881318802,
+   -57.19138988860509,
+   0.03451616932223564
+  ],
+  "pins_p": 15,
+  "pins_n": 15
+ },
+ "probes": [
+  {
+   "probe_id": 0,
+   "offset_mm": 0,
+   "reachable": true,
+   "ik_pos_err_mm": [
+    0.0,
+    0.0
+   ],
+   "truth": {
+    "angles_deg": {
+     "in_plane_psi_deg": 6.152200010284124,
+     "tilt_beta_deg": 0.007655282287904441,
+     "tilt_gamma_deg": -0.002924557457113102
+    },
+    "projected_grasp_mm": [
+     -0.02249453881318802,
+     -57.19138988860509,
+     0.03451616932223564
+    ],
+    "pins_p": 15,
+    "pins_n": 15
+   },
+   "achieved_delta_yz_mm_gt": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "probe_id": 1,
+   "offset_mm": 48,
+   "reachable": true,
+   "ik_pos_err_mm": [
+    0.0,
+    0.0
+   ],
+   "truth": {
+    "angles_deg": {
+     "in_plane_psi_deg": 6.1523950604348645,
+     "tilt_beta_deg": 0.007709854150493892,
+     "tilt_gamma_deg": -0.0034928413653857603
+    },
+    "projected_grasp_mm": [
+     -0.02154162316182169,
+     -9.193682559484586,
+     0.03911384791542313
+    ],
+    "pins_p": 15,
+    "pins_n": 15
+   },
+   "achieved_delta_yz_mm_gt": [
+    47.9977073291205,
+    0.004597678593187493
+   ]
+  },
+  {
+   "probe_id": 2,
+   "offset_mm": -48,
+   "reachable": true,
+   "ik_pos_err_mm": [
+    0.0,
+    0.0
+   ],
+   "truth": {
+    "angles_deg": {
+     "in_plane_psi_deg": 6.152384321701064,
+     "tilt_beta_deg": 0.007780735309747308,
+     "tilt_gamma_deg": -0.0025860594815968925
+    },
+    "projected_grasp_mm": [
+     -0.023873952537349568,
+     -105.18260840585324,
+     0.028382862795615537
+    ],
+    "pins_p": 15,
+    "pins_n": 15
+   },
+   "achieved_delta_yz_mm_gt": [
+    -47.99121851724816,
+    -0.006133306526620103
+   ]
+  },
+  {
+   "probe_id": 3,
+   "offset_mm": 96,
+   "reachable": true,
+   "ik_pos_err_mm": [
+    0.0,
+    0.0
+   ],
+   "truth": {
+    "angles_deg": {
+     "in_plane_psi_deg": 6.154756019135169,
+     "tilt_beta_deg": 0.008155273055857363,
+     "tilt_gamma_deg": -0.003989953317178028
+    },
+    "projected_grasp_mm": [
+     -0.02002533863868038,
+     38.81543895346996,
+     0.03992011792874147
+    ],
+    "pins_p": 15,
+    "pins_n": 15
+   },
+   "achieved_delta_yz_mm_gt": [
+    96.00682884207504,
+    0.00540394860650583
+   ]
+  },
+  {
+   "probe_id": 4,
+   "offset_mm": -96,
+   "reachable": true,
+   "ik_pos_err_mm": [
+    0.0,
+    0.0
+   ],
+   "truth": {
+    "angles_deg": {
+     "in_plane_psi_deg": 6.145131891872549,
+     "tilt_beta_deg": 0.009124558516661347,
+     "tilt_gamma_deg": -1.551112629078386e-05
+    },
+    "projected_grasp_mm": [
+     -0.04077730289570565,
+     -153.20819173944145,
+     0.05075739158716078
+    ],
+    "pins_p": 8,
+    "pins_n": 8
+   },
+   "achieved_delta_yz_mm_gt": [
+    -96.01680185083636,
+    0.016241222264925137
+   ]
+  },
+  {
+   "probe_id": 5,
+   "offset_mm": 144,
+   "reachable": true,
+   "ik_pos_err_mm": [
+    0.0,
+    0.0
+   ],
+   "truth": {
+    "angles_deg": {
+     "in_plane_psi_deg": 6.154265131104244,
+     "tilt_beta_deg": 0.008472102178637173,
+     "tilt_gamma_deg": -0.0048944068259933835
+    },
+    "projected_grasp_mm": [
+     -0.01858978240062898,
+     86.81088459349006,
+     0.043479668180997494
+    ],
+    "pins_p": 15,
+    "pins_n": 15
+   },
+   "achieved_delta_yz_mm_gt": [
+    144.00227448209515,
+    0.008963498858761854
+   ]
+  },
+  {
+   "probe_id": 6,
+   "offset_mm": -144,
+   "reachable": true,
+   "ik_pos_err_mm": [
+    0.0,
+    0.0
+   ],
+   "truth": {
+    "angles_deg": {
+     "in_plane_psi_deg": 6.146893351433334,
+     "tilt_beta_deg": 0.02002256224510741,
+     "tilt_gamma_deg": -0.0015747617537317455
+    },
+    "projected_grasp_mm": [
+     -0.15886570211613063,
+     -201.14443066063768,
+     0.08865288212425435
+    ],
+    "pins_p": 0,
+    "pins_n": 0
+   },
+   "achieved_delta_yz_mm_gt": [
+    -143.95304077203258,
+    0.054136712802018705
+   ]
+  }
+ ],
+ "sequences": {
+  "scene_ray_n1": "written",
+  "scene_ray_n3": "written",
+  "scene_ray_n7": "written",
+  "isaac_pins_n1": "written",
+  "isaac_pins_n3": "written",
+  "isaac_pins_n7": "written"
+ },
+ "note": "evaluation only \u2014 never passed to estimators. Probe motion uses the nominal fixture frame only."
+}

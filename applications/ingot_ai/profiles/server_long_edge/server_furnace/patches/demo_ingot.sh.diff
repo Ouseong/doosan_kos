@@ -17,7 +17,7 @@
  set -u
  HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
  ROOT="$(cd "$HERE/../.." && pwd)"
-@@ -11,38 +14,54 @@
+@@ -11,38 +14,58 @@
  LIVE_DIR="$ROOT/output/furnace/live/ingot"
  SWEEP="${SWEEP:-output/furnace/angle_sweep/ingot_al_k2/sweep.csv}"
  SEED="${SEED:-$((RANDOM % 1000))}"
@@ -70,6 +70,7 @@
  [ "${1:-}" = "--wait" ] && AUTOSTART=""
  pkill -f "[r]un_splash_live" >/dev/null 2>&1
 +pkill -f "[r]un_tactile_panel" >/dev/null 2>&1
++pkill -f "[r]un_geometry_observer" >/dev/null 2>&1
  DISPLAY="$DISP" xhost +local: >/dev/null 2>&1
 -echo "[demo_ingot] Newton 창 시작, 로그: $ROOT/output/furnace/live/live_window.log"
 +mkdir -p "$LIVE_DIR"
@@ -83,3 +84,6 @@
 +cd "$ROOT" && DISPLAY="$DISP" nohup ~/venvs/furnace_newton/bin/python isaac/furnace/run_tactile_panel.py \
 +  --live_dir "$LIVE_DIR" --overlay isaac/furnace/config/ingot_floor.yaml --sweep "$ROOT/$SWEEP" --geometry "$PANEL_GEOM" \
 +  > "$ROOT/output/furnace/live/tactile_panel.log" 2>&1 &
++# 기하 평면·모서리 추정기 (aaa369b, SciPy) — Isaac 루프 밖 별도 프로세스, 최신 프레임만, 관찰 전용
++cd "$ROOT" && nohup ~/venvs/furnace_newton/bin/python isaac/furnace/run_geometry_observer.py --watch "$LIVE_DIR" \
++  > "$ROOT/output/furnace/live/geometry_watch.log" 2>&1 &

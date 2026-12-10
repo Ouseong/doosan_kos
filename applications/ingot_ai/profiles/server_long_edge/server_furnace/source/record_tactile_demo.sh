@@ -21,7 +21,7 @@ echo "{\"action\": \"demo\", \"seed\": $SEED, \"place_yaw\": $YAW}" > "$LIVE/.re
 wait $FF
 cp "$ROOT/output/furnace/robot_charge_demo/ingot_drive_gui/"{result.json,tactile_eval.csv,tactile_inputs.jsonl,tactile_predictions.jsonl,grasp_heatmap.png,log.csv} "$OUT/isaac/" 2>/dev/null
 cp "$ROOT/output/furnace/robot_charge_demo/ingot_drive_gui.log" "$OUT/isaac/" 2>/dev/null
-cp "$LIVE/"{result.json,timeseries.csv,plan_release.json,release.json,actual_release.json,tactile_state.json} "$OUT/newton/" 2>/dev/null
+cp "$LIVE/"{result.json,timeseries.csv,plan_release.json,release.json,actual_release.json,tactile_state.json,geometry_state.json} "$OUT/newton/" 2>/dev/null
 for t in 45 70 95; do
   ffmpeg -hide_banner -loglevel error -y -ss "$t" -i "$OUT/screen.mp4" -frames:v 1 "$OUT/screen_t${t}.png"
 done

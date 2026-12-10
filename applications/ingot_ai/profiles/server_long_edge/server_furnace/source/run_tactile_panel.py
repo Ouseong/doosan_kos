@@ -1,6 +1,8 @@
 """
 촉각 AI · 투입각 패널 (Newton splash 창 옆에 띄우는 별도 창). 시뮬레이션 전용 — 로봇/실물 드라이버와 통신하지 않는다.
 
+화면: 카드 4개 (핀 눌림 / 인곳 파지 위치·자세 / 투입 계획 / 실행 결과). 긴 설명은 '상세 보기' 로 접는다.
+정답 값(초록)은 평가 전용. 보류 값은 숫자 대신 '보류' + 이유 한 줄. candidate 값은 화면에 쓰지 않는다.
 읽는 파일 (run_robot_charge_demo.py --tactile_ai ... --live_dir 와 run_splash_live.py 가 쓰는 같은 폴더):
   tactile_state.json  Isaac 프레임: AI 입력(핀/간격), 추정, 시뮬레이션 정답(평가 전용 칸), 계획/놓기 투입각
   result.json         Newton splash 결과 (입수 직전 alpha, splash 높이, 유출량)
@@ -31,6 +33,8 @@ ap.add_argument("--save_dir", default=os.path.join(ROOT, "output", "furnace", "t
 ap.add_argument("--geometry", default="+1010+40")
 ap.add_argument("--snapshot", default=None, help="창 없이 현재 상태를 이 PNG 로 저장하고 끝낸다")
 ap.add_argument("--save", action="store_true", help="--snapshot 과 함께: ① 측정 저장 버튼과 같은 동작 (PNG + measurements.csv)")
+ap.add_argument("--review", action="store_true", help="--snapshot 과 함께: 저장된 상태 재생 (오래된 데이터 배너 대신 '저장된 상태' 표시)")
+ap.add_argument("--details", action="store_true", help="--snapshot 과 함께: 상세 보기 펼친 상태로")
 ap.add_argument("--compare", action="store_true", help="--snapshot 과 함께: ② 각도 후보 비교 버튼과 같은 동작 (angle_candidates.png)")
 args = ap.parse_args()
 
@@ -88,7 +92,11 @@ def load_candidates():
 
 CANDS = load_candidates()
 
-# ── 창 ───────────────────────────────────────────────────────────────────────────────────
+
+# ── 창 ────────────────────────────────────────────────────────────────────────────────────
+from matplotlib.patches import FancyBboxPatch, Rectangle  # noqa: E402
+
+CARD, EDGE, RED, GEO_C = "#16161b", "#3f3f46", "#ef4444", "#e879f9"
 fig = plt.figure("Tactile AI panel (simulation only)", figsize=(9.6, 11.6), facecolor=BG)
 if not args.snapshot:
     plt.ion()
@@ -99,71 +107,127 @@ if not args.snapshot:
         fig.canvas.mpl_connect("close_event", lambda _e: os._exit(0))
     except Exception:
         pass
-T = lambda x, y, s, **kw: fig.text(x, y, s, color=kw.pop("color", FG), va=kw.pop("va", "top"), **kw)  # noqa: E731
-T(0.03, 0.985, "촉각 AI · 투입각 패널", fontsize=17, weight="bold")
-T(0.97, 0.983, "시뮬레이션 전용 · 로봇 명령 없음", fontsize=9, color=WARN, ha="right")
-hdr = T(0.03, 0.955, "", fontsize=8.5, color=DIM)
 
-# A. 핀 히트맵 2 개 + 접촉 분포
-T(0.03, 0.93, "A. 파지 정보 — 핀 깊이 [mm] (모델 G 좌표: 가로 y 열, 세로 z 행)", fontsize=11, weight="bold", color=ACC)
-axL = fig.add_axes([0.05, 0.665, 0.27, 0.235])
-axR = fig.add_axes([0.37, 0.665, 0.27, 0.235])
-axC = fig.add_axes([0.70, 0.665, 0.27, 0.235])
-ims, txts = [], []
-for ax, nm in ((axL, "왼쪽 jaw (G −x, 장면 n)"), (axR, "오른쪽 jaw (G +x, 장면 p)")):
-    im = ax.imshow(np.zeros((5, 5)), origin="lower", vmin=0, vmax=12.5, cmap="magma", extent=(-30, 30, -30, 30))
-    ax.set_title(nm, color=DIM, fontsize=8.5)
-    ax.set_xticks(PIN); ax.set_yticks(PIN); ax.tick_params(colors=DIM, labelsize=6.5)
-    for s in ax.spines.values():
-        s.set_color("#3f3f46")
-    ims.append(im)
-    txts.append([[ax.text(y, z, "", ha="center", va="center", fontsize=6.5, color="w") for y in PIN] for z in PIN])
-axC.set_facecolor("#111114"); axC.set_xlim(-34, 34); axC.set_ylim(-34, 34); axC.set_aspect("equal")
-axC.set_title("접촉 분포 · 판 가장자리", color=DIM, fontsize=8.5)
-axC.tick_params(colors=DIM, labelsize=6.5)
-for s in axC.spines.values():
-    s.set_color("#3f3f46")
-YY, ZZ = np.meshgrid(PIN, PIN)
-dots = axC.scatter(YY.ravel(), ZZ.ravel(), s=np.full(25, 8.0), c="#71717a")
-gt_line, = axC.plot([], [], "--", color=GT_C, lw=1.6, label="시뮬레이션 정답 (평가 전용)")
-ai_arrow = [None]
-axC.plot([], [], "-", color=AI_C, lw=2, label="AI 추정 (ψ 방향; z 채택 시 가장자리 선)")
-axC.legend(loc="lower center", bbox_to_anchor=(0.5, -0.42), fontsize=7, facecolor=BG, edgecolor="#3f3f46", labelcolor=FG)
-a_info = T(0.05, 0.638, "", fontsize=8.5, color=DIM)
 
-# B / C / D 텍스트
-T(0.03, 0.585, "B. AI 자세 · 파지 위치 추정", fontsize=11, weight="bold", color=ACC)
-axP = fig.add_axes([0.665, 0.405, 0.31, 0.155])
-axP.set_facecolor("#111114")
-axP.set_title("판 위 파지 위치 (긴 변 297 mm, 잡힌 변 = 아래)", color=DIM, fontsize=8)
-axP.tick_params(colors=DIM, labelsize=6.5)
-for _s in axP.spines.values():
-    _s.set_color("#3f3f46")
-axP.add_patch(matplotlib.patches.Rectangle((-148.5, 0), 297, 105, fc="#27272a", ec="#a1a1aa", lw=1))
-axP.set_xlim(-160, 160); axP.set_ylim(-20, 60); axP.set_xlabel("y 긴 변 방향 [mm]", color=DIM, fontsize=7)
-axP.set_ylabel("z 안쪽 [mm]", color=DIM, fontsize=7)
-gt_pt, = axP.plot([], [], "o", color=GT_C, ms=7, label="시뮬레이션 정답 (평가 전용)")
-ai_pt, = axP.plot([], [], "s", color=AI_C, ms=6, label="AI 추정 (채택 좌표)")
+def T(x, y, s, **kw):
+    return fig.text(x, y, s, color=kw.pop("color", FG), va=kw.pop("va", "center"), **kw)
+
+
+def card(x, y, w, h, title):
+    fig.patches.append(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.008", transform=fig.transFigure,
+                                      fc=CARD, ec=EDGE, lw=1.2, zorder=-10))
+    T(x + 0.015, y + h - 0.018, title, fontsize=12, weight="bold", color="#fafafa")
+
+
+def style(ax):
+    ax.set_facecolor(CARD)
+    ax.tick_params(colors="#71717a", labelsize=7)
+    for s_ in ax.spines.values():
+        s_.set_color(EDGE)
+
+
+def chip(x, y, s, fc, fg="#0b0b0e", fs=8.5, ha="left"):
+    return fig.text(x, y, s, fontsize=fs, color=fg, ha=ha, va="center", weight="bold",
+                    bbox=dict(boxstyle="round,pad=0.3", fc=fc, ec="none"))
+
+
+# 상단: 제목, 짧은 표시(입력 종류 · Newton 기준), 상태, 이전 데이터 배너
+T(0.03, 0.977, "촉각 AI", fontsize=17, weight="bold")
+chip_src = chip(0.17, 0.977, "", "#a1a1aa")
+chip_newton = chip(0.33, 0.977, "Newton: 계획 자세 기준", "#a1a1aa")
+badge = chip(0.97, 0.977, "", "#22c55e", ha="right", fs=10)
+stale = fig.text(0.5, 0.949, "", fontsize=10.5, color="#0b0b0e", ha="center", va="center", weight="bold",
+                 bbox=dict(boxstyle="round,pad=0.35", fc=WARN, ec="none"))
+
+# 카드 1: 핀 눌림
+card(0.02, 0.675, 0.96, 0.255, "핀 눌림 (mm)")
+VMAX = 8.0
+axL = fig.add_axes([0.07, 0.69, 0.30, 0.205]); axR = fig.add_axes([0.45, 0.69, 0.30, 0.205])
+ims, cell_txt, zero_dots = [], [], []
+for ax, nm in ((axL, "왼쪽 jaw"), (axR, "오른쪽 jaw")):
+    style(ax)
+    ims.append(ax.imshow(np.zeros((5, 5)), origin="lower", vmin=0, vmax=VMAX, cmap="magma", extent=(-30, 30, -30, 30)))
+    for v in np.arange(-30, 31, 12):
+        ax.axhline(v, color="#52525b", lw=0.8); ax.axvline(v, color="#52525b", lw=0.8)
+    ax.set_xticks([]); ax.set_yticks([])
+    ax.set_title(nm, color=DIM, fontsize=9, pad=3)
+    cell_txt.append([[ax.text(y, z, "", ha="center", va="center", fontsize=9, weight="bold") for y in PIN] for z in PIN])
+    zero_dots.append(ax.scatter(np.zeros(0), np.zeros(0), s=10, c="#71717a"))
+cax = fig.add_axes([0.77, 0.69, 0.012, 0.205])
+cb = fig.colorbar(ims[0], cax=cax)
+cb.ax.tick_params(colors=DIM, labelsize=7)
+pin_info = T(0.83, 0.84, "", fontsize=10.5, color=FG)
+pin_info2 = T(0.83, 0.80, "", fontsize=8.5, color=DIM)
+
+# 카드 2: 인곳 파지 위치·자세
+card(0.02, 0.36, 0.96, 0.305, "인곳 파지 위치·자세")
+axP = fig.add_axes([0.06, 0.39, 0.46, 0.225]); style(axP)
+axP.set_xlabel("긴 변 방향 y (mm)", color=DIM, fontsize=8); axP.set_ylabel("안쪽 z (mm)", color=DIM, fontsize=8)
+plate_patch = Rectangle((-148.5, 0), 297, 105, fc="#26262c", ec="#a1a1aa", lw=1.2)
+axP.add_patch(plate_patch)
+axP.plot([-148.5, 148.5], [0, 0], color=ACC, lw=3.5, solid_capstyle="butt")
+edge_lbl = axP.text(146, 2, "잡는 긴 변", color=ACC, fontsize=8, ha="right", va="bottom")
+top_lbl = axP.text(-146, 0, "", color=DIM, fontsize=7, ha="left", va="top")
+# 판 전체 미리보기 (297 × 105 mm, 잡는 변 = 아래 주황)
+axT = fig.add_axes([0.40, 0.618, 0.11, 0.04]); axT.axis("off"); axT.set_aspect("equal")
+T(0.385, 0.638, "판 전체", fontsize=7.5, color=DIM, ha="right")
+axT.add_patch(Rectangle((-148.5, 0), 297, 105, fc="#26262c", ec="#a1a1aa", lw=0.8))
+axT.plot([-148.5, 148.5], [0, 0], color=ACC, lw=2)
+axT.set_xlim(-175, 175); axT.set_ylim(-30, 112)
+zoom_box = Rectangle((-160, -20), 320, 65, fc="none", ec=DIM, lw=0.6, ls="--")
+axT.add_patch(zoom_box)
+gt_t, = axT.plot([], [], "o", mfc="none", mec=GT_C, mew=1.2, ms=5)
+ai_t, = axT.plot([], [], "s", color=AI_C, ms=4)
+gt_pt, = axP.plot([], [], "o", mfc="none", mec=GT_C, mew=2.2, ms=11, label="시뮬 정답(평가)")
+ai_pt, = axP.plot([], [], "s", color=AI_C, ms=8, label="AI")
+geo_pt, = axP.plot([], [], "D", color=GEO_C, ms=8, label="기하")
+axP.legend(loc="upper left", fontsize=7, facecolor=CARD, edgecolor=EDGE, labelcolor=FG, ncol=3)
+pos_center = axP.text(0, 22, "", color=WARN, fontsize=13, weight="bold", ha="center", va="center")
+gt_out = axP.text(0, 0, "", color=GT_C, fontsize=8, ha="left", va="center")
 pos_art = []
-pos_note = axP.text(0, 28, "", ha="center", fontsize=7.5, color=WARN)
-axP.legend(loc="upper right", fontsize=6.2, facecolor=BG, edgecolor="#3f3f46", labelcolor=FG)
-b_txt = T(0.05, 0.56, "", fontsize=8.6, family=["DejaVu Sans Mono", "Noto Sans CJK KR"], linespacing=1.3)
-T(0.03, 0.385, "C. 투입 계획", fontsize=11, weight="bold", color=ACC)
-c_txt = T(0.05, 0.36, "", fontsize=9.2, linespacing=1.35)
-T(0.03, 0.215, "D. 실행 결과", fontsize=11, weight="bold", color=ACC)
-d_txt = T(0.05, 0.19, "", fontsize=9.2, linespacing=1.35)
-T(0.03, 0.072, "각도 정의: α = 판 평면과 수면 사이 각 = acos|n_판·z_수직| (0° 눕힘, 90° 수직). "
-               "ψ/β/γ: R_GO = Ry(β)Rz(γ)Rx(ψ), G = 모델 그리퍼 좌표 (로봇 RPY·두산 ZYZ 아님)", fontsize=7.2, color=DIM)
-msg = T(0.03, 0.012, "", fontsize=8.5, color=WARN, va="bottom")
 
 
-# E. 버튼
-def mkbtn(x, label, fn, col="#27272a"):
-    b = Button(fig.add_axes([x, 0.025, 0.225, 0.035]), label, color=col, hovercolor="#3f3f46")
-    b.label.set_color(FG); b.label.set_fontsize(10)
+def big(x, y, label):
+    T(x, y + 0.024, label, fontsize=9, color=DIM)
+    v = T(x, y - 0.004, "--", fontsize=20, weight="bold")
+    sub = T(x, y - 0.031, "", fontsize=8.5, color=DIM)
+    return v, sub
+
+
+psi_v, psi_sub = big(0.56, 0.585, "파지 면내각 ψ")
+ax_psi = fig.add_axes([0.88, 0.55, 0.07, 0.07]); ax_psi.set_aspect("equal"); ax_psi.axis("off")
+y_v, y_sub = big(0.56, 0.495, "파지 위치 y (긴 변)")
+z_v, z_sub = big(0.76, 0.495, "파지 위치 z (안쪽)")
+geo_line = T(0.56, 0.41, "", fontsize=9, color=GEO_C)
+pos_note = chip(0.97, 0.647, "", "#38bdf8", ha="right", fs=8)
+
+# 카드 3: 투입 계획
+card(0.02, 0.252, 0.96, 0.103, "투입 계획")
+rec_v, rec_sub = big(0.05, 0.293, "권장 투입각 α")
+rec_sub.set_text("")
+ax_a1 = fig.add_axes([0.17, 0.268, 0.11, 0.06]); ax_a1.axis("off")
+cmd_v, cmd_sub = big(0.36, 0.293, "명령 α")
+basis = T(0.58, 0.300, "", fontsize=9, color=DIM, linespacing=1.4)
+
+# 카드 4: 실행 결과
+card(0.02, 0.085, 0.96, 0.157, "실행 결과")
+rel_v, rel_sub = big(0.05, 0.16, "실제 놓기 α")
+ax_a2 = fig.add_axes([0.16, 0.137, 0.11, 0.06]); ax_a2.axis("off")
+err_v, err_sub = big(0.31, 0.16, "전체 자세 오차 (평가)")
+spl_v, spl_sub = big(0.56, 0.16, "splash 최대 높이")
+rc_v, rc_sub = big(0.78, 0.16, "놓기 직전 재확인")
+msg = T(0.97, 0.072, "", fontsize=8.5, color=DIM, ha="right")
+
+# 상세 보기 (접힘)
+details = fig.text(0.5, 0.52, "", fontsize=8.2, color=FG, ha="center", va="center", family=["DejaVu Sans Mono", "Noto Sans CJK KR"],
+                   bbox=dict(boxstyle="round,pad=0.8", fc="#0b0b0e", ec=EDGE, alpha=0.97), zorder=20, visible=False)
+
+
+def mkbtn(x, label, fn, col="#27272a", w=0.18):
+    b = Button(fig.add_axes([x, 0.015, w, 0.045]), label, color=col, hovercolor="#3f3f46")
+    b.label.set_color(FG); b.label.set_fontsize(11)
     b.on_clicked(fn)
     return b
-
 
 def fmt(v, nd=1, unit="°"):
     return "--" if v is None else f"{v:.{nd}f}{unit}"
@@ -174,11 +238,11 @@ STATE = {"s": None, "res": None, "rel": None}
 
 def request(action):
     if not os.path.isdir(D):
-        msg.set_text("live 폴더 없음 — bash isaac/furnace/demo_ingot.sh 로 Newton 창부터 시작"); return
+        msg.set_text("Newton 창 없음"); return
     tmp = os.path.join(D, ".request.json.tmp")
     json.dump({"action": action, "t": time.time()}, open(tmp, "w"))
     os.replace(tmp, os.path.join(D, "request.json"))
-    msg.set_text(f"요청 보냄: {action} (Newton 창이 처리; 창이 없으면 무시됨)")
+    msg.set_text({"preview": "미리보기 요청", "demo": "실행 요청"}.get(action, action))
 
 
 def on_save(_e):
@@ -218,12 +282,12 @@ def on_save(_e):
                         "fluid_config": CANDS["fluid"] if CANDS else None, "seed": s.get("seed"), "phase": s["phase"],
                         "true_alpha_now_deg": gt["alpha_now_deg"], "ai_alpha_now_deg": s["ai_alpha_now_deg"].get(src),
                         "png": f"{tag}.png"})
-    msg.set_text(f"저장: {os.path.relpath(p, ROOT)} + {tag}.png")
+    msg.set_text(f"저장됨 · {tag}")
 
 
 def on_compare(_e):
     if not CANDS:
-        msg.set_text("각도 후보 비교 결과 없음 (run_angle_sweep.py 먼저) — 권장각 '-- / 비교 필요'"); return
+        msg.set_text("후보 비교 결과 없음"); return
     c = CANDS["cand"]
     f2, ax = plt.subplots(figsize=(8.5, 4.6), facecolor=BG)
     ax.set_facecolor(BG)
@@ -243,176 +307,232 @@ def on_compare(_e):
     f2.savefig(os.path.join(args.save_dir, "angle_candidates.png"), dpi=100, facecolor=BG)
     if not args.snapshot:
         f2.show()
-    msg.set_text(f"후보 {len(c)} 개 비교 → 최소: α {c[0]['alpha']:.0f}° (φ {c[0]['inplane']:.0f}°). "
-                 f"그림: {os.path.relpath(os.path.join(args.save_dir, 'angle_candidates.png'), ROOT)}")
+    msg.set_text(f"후보 {len(c)}개 · 최소 α {c[0]['alpha']:.0f}°")
 
 
-buttons = [mkbtn(0.03, "① 측정 저장", on_save), mkbtn(0.265, "② 각도 후보 비교", on_compare),
-           mkbtn(0.50, "③ 시뮬레이션 미리보기", lambda _e: request("preview")),
-           mkbtn(0.735, "④ 시뮬레이션 실행", lambda _e: request("demo"), col="#9a3412")]
+
+def toggle_details(_e):
+    details.set_visible(not details.get_visible())
+
+
+buttons = [mkbtn(0.02, "저장", on_save), mkbtn(0.215, "후보 비교", on_compare),
+           mkbtn(0.41, "미리보기", lambda _e: request("preview")),
+           mkbtn(0.605, "실행", lambda _e: request("demo"), col="#9a3412"),
+           mkbtn(0.80, "상세 보기", toggle_details, w=0.18)]
+
+SHORT = (("fewer than 2", "AI 보류 지속"), ("deadband", "변화 작음"), ("IK failed", "IK 실패"),
+         ("touch the melt", "용탕 접촉 위험"), ("no release target", "목표 없음"), ("stale", "오래된 측정"), ("future-dated", "오래된 측정"), ("gap_outside", "범위 밖 (간격)"),
+         ("unsupported reference gap", "범위 밖 (간격)"), ("outside", "범위 밖"), ("adapter_rejected", "범위 밖"),
+         ("envelope", "범위 밖"), ("insufficient", "관측 부족"), ("edge_not_visible", "관측 부족"),
+         ("unobservable", "관측 부족·모호"), ("uncertain", "관측 부족"), ("interval_too_wide", "불확실 (구간 넓음)"),
+         ("saturated", "핀 포화"), ("residual", "모델 불일치"), ("no input", "입력 없음"))
+
+
+def short_reason(reasons, key=None):
+    rs = [r for r in (reasons or []) if r]
+    if key:
+        rs = [r for r in rs if key in r] + [r for r in rs if key not in r]
+    for r in rs:
+        for pat, txt in SHORT:
+            if pat in r:
+                return txt
+    return rs[0][:24] if rs else ""
+
+
+def setv(t, v, color=FG):
+    t.set_text(v); t.set_color(color)
+
+
+def draw_psi(psi):
+    ax_psi.cla(); ax_psi.axis("off"); ax_psi.set_xlim(-1.2, 1.2); ax_psi.set_ylim(-1.2, 1.2)
+    ax_psi.add_patch(Rectangle((-0.8, -0.8), 1.6, 1.6, fc="none", ec="#52525b", lw=1))
+    ax_psi.plot([-1.1, 1.1], [0, 0], color="#52525b", lw=0.8, ls=":")
+    if psi is not None:
+        a = np.radians(psi)
+        ax_psi.plot([-1.1 * np.cos(a), 1.1 * np.cos(a)], [-1.1 * np.sin(a), 1.1 * np.sin(a)], color=AI_C, lw=2.5)
+    ax_psi.text(0, -1.25, "핀 배열 위 가장자리", color=DIM, fontsize=6, ha="center", va="top")
+
+
+def draw_alpha(ax, a, col):
+    ax.cla(); ax.axis("off"); ax.set_xlim(-1.3, 1.3); ax.set_ylim(-0.6, 1.2)
+    ax.fill_between([-1.3, 1.3], -0.6, 0, color="#c2410c", alpha=0.55)
+    ax.plot([-1.3, 1.3], [0, 0], color="#fdba74", lw=1.2)
+    if a is not None:
+        r = np.radians(a)
+        ax.plot([0, 1.1 * np.cos(r)], [0.05, 0.05 + 1.1 * np.sin(r)], color=col, lw=4, solid_capstyle="round")
+        th = np.linspace(0, r, 20)
+        ax.plot(0.45 * np.cos(th), 0.05 + 0.45 * np.sin(th), color=DIM, lw=1)
+    ax.text(-1.25, -0.5, "용탕 수면", color="#fde68a", fontsize=6, va="bottom")
 
 
 def redraw():
     s = rjson(os.path.join(D, "tactile_state.json"))
     res = rjson(os.path.join(D, "result.json"))
+    plan_src = (rjson(os.path.join(D, "plan_release.json")) or {}).get("source", "")
     STATE.update(s=s, res=res)
-    if CANDS:
-        b0 = CANDS["cand"][0]
-        bi = CANDS["best_info"]
-        rec_line = (f"권장 α {b0['alpha']:.0f}° (tilt {b0['tilt']:.0f}°) + 면내 φ {b0['inplane']:.0f}° — 후보 {len(CANDS['cand'])} 개 중 최소\n"
-                    f"   근거: 액면 위 튄 질량 {b0['mass_g']:.0f} g, 최대 {b0['max_cm']:.1f} cm · 정지 상태 놓기, h {b0['h']:.2f} m, "
-                    f"중심에서 {b0['off']:.2f} m\n"
-                    f"   Newton MPM dx {bi.get('voxel_m', 0) * 1000:.0f} mm, {bi.get('duration_s')} s · {CANDS['fluid']}\n"
-                    f"   지표: 액면 위 질량 피크(1 g 단위) → 최대 높이. 높이는 각도마다 다름(로봇 최대)")
-    else:
-        rec_line = "권장 α -- / 비교 필요 (각도 후보 비교 결과 없음)"
-    if not s:
-        hdr.set_text(f"live: {os.path.relpath(D, ROOT)} — 데모 대기 중 (tactile_state.json 없음)")
-        b_txt.set_text("(파지 후 표시)")
-        c_txt.set_text(rec_line)
-        m, entry = (res or {}).get("metrics") or {}, (res or {}).get("entry") or {}
-        plan_src = (rjson(os.path.join(D, "plan_release.json")) or {}).get("source", "")
-        if m:
-            d_txt.set_text(("※ 미리보기: 로봇 없이 권장 후보를 Newton 에서 놓음\n" if plan_src.startswith("preview") else "") +
-                           f"입수 직전 α {fmt(entry.get('alpha_deg'), 2)} (Newton) · splash 최대 높이 "
-                           f"{fmt(m.get('max_splash_height', 0) * 100, 1, ' cm')} · 액면 위 튄 질량 피크 "
-                           f"{fmt(m.get('above_surface_mass_peak', 0) * 1000, 0, ' g')} · 용기 밖(rim 위) "
-                           f"{fmt(m.get('over_rim_mass_peak', 0) * 1000, 1, ' g')}\n"
-                           "Newton 실시간 dx 32 mm, k=2 조정값 — 실물 용탕 예측 아님")
-        else:
-            d_txt.set_text("--")
-        return
-    age = time.time() - s["timestamp_unix_s"]
-    src = s["primary_source"]
-    pr, gt = s["predictions"][src], s["gt_eval_only"]
-    rec = s["inputs"][src]
-    hdr.set_text(f"run {s['run_id']} · frame {s['frame_id']} · {s['phase']} · t_sim {s['t_sim']:.2f} s · "
-                 f"갱신 {age:.1f} s 전{' (오래됨)' if age > 1.0 else ''} · 모델 {s['model']['version']} "
-                 f"{s['model']['sha256'][:10]}")
-    # A
-    shown_src = src
-    if "left_depth_mm" not in rec:                               # 기본 입력이 거절되면 다른 입력(PhysX 핀)을 '참고' 로 보인다
-        oth = [k for k in s["inputs"] if k != src and "left_depth_mm" in s["inputs"][k]]
-        if oth:
-            shown_src, rec = oth[0], s["inputs"][oth[0]]
-    if "left_depth_mm" in rec:
-        for im, key, tt in ((ims[0], "left_depth_mm", txts[0]), (ims[1], "right_depth_mm", txts[1])):
-            M = np.array(rec[key]).reshape(5, 5)                   # 행 = z 오름차순, 열 = y 오름차순
-            im.set_data(M)
-            for i in range(5):
-                for j in range(5):
-                    tt[i][j].set_text(f"{M[i, j]:.1f}"); tt[i][j].set_color("w" if M[i, j] < 7 else "k")
-        dep = (np.array(rec["left_depth_mm"]) + np.array(rec["right_depth_mm"])) / 2
-        dots.set_sizes(8 + 40 * dep); dots.set_color(np.where(dep > 0.6, ACC, "#52525b"))
-        a_info.set_text((f"※ {src} 입력 거절 → {shown_src} 참고 표시 · " if shown_src != src else "") +
-                        f"입력: {rec.get('source')} · 활성 핀 {int((dep > 0.6).sum())} / 25 · gap {rec['gap_mm']:.1f} mm "
-                        f"(모델 정의: 핀 자유 끝 간격 + 2×12.5) · 학습 간격 23.5–30.5 mm")
-    else:
-        a_info.set_text(f"입력 {src}: 어댑터 거절 — {rec.get('adapter_rejected')}")
-    ny, nz = gt["near_edge_G_mm"][1], gt["near_edge_G_mm"][2]
-    R = rotation([gt["angles_deg"][k] for k in KEYS])
-    e = R[1:, 1] / max(np.linalg.norm(R[1:, 1]), 1e-9)
-    gt_line.set_data([ny - 60 * e[0], ny + 60 * e[0]], [nz - 60 * e[1], nz + 60 * e[1]])
-    if ai_arrow[0] is not None:
-        ai_arrow[0].remove(); ai_arrow[0] = None
-    zin = (((s.get("position_predictions") or {}).get(src) or {}).get("position_mm") or {}).get("inward_z")
-    if pr.get("angles_deg") and zin is not None:                  # ψ + 안쪽 z 둘 다 채택 → AI 가 본 가장자리 선 (y 는 쓰지 않음)
-        ps = np.radians(pr["angles_deg"][KEYS[0]])
-        c0 = np.array([zin * np.sin(ps), -zin * np.cos(ps)])
-        dd = np.array([np.cos(ps), np.sin(ps)])
-        ai_arrow[0], = axC.plot([c0[0] - 60 * dd[0], c0[0] + 60 * dd[0]], [c0[1] - 60 * dd[1], c0[1] + 60 * dd[1]], "-",
-                                color=AI_C, lw=1.8)
-    elif pr.get("angles_deg"):
-        ps = np.radians(pr["angles_deg"][KEYS[0]])
-        ai_arrow[0] = axC.annotate("", xy=(-14 + 26 * np.cos(ps), 28 + 26 * np.sin(ps)), xytext=(-14, 28),
-                                   arrowprops=dict(arrowstyle="->", color=AI_C, lw=2))
-    # B
-    lines = [f"입력 {src} → {'추정' if pr['status'] == 'estimate' else '보류 (abstain)'}",
-             f"각도 모델 지원 범위: {str(pr.get('angle_scope', '미확인 (이전 기록)'))[:58]}"]
-    est, cand, itv = pr.get("angles_deg") or {}, pr.get("candidate_angles_deg") or {}, pr.get("interval_halfwidth_deg") or {}
-    lines.append(f"{'':9s}{'AI 추정':>9s}{'±90%':>7s}{'시뮬정답':>9s}{'오차':>7s}")
-    for k, nm in zip(KEYS, NAMES):
-        v = est.get(k)
-        g = gt["angles_deg"][k]
-        lines.append(f"{nm:7s}{fmt(v):>10s}{fmt(itv.get(k)):>8s}{fmt(g):>9s}{fmt(None if v is None else v - g):>8s}")
-    if pr["status"] != "estimate":
-        lines.append(f"보류 이유: {', '.join(pr.get('reasons', []))[:60]}")
-        if cand:
-            lines.append("  (보류 중 후보값은 제어에 쓰지 않음)")
-    other = [k for k in s["predictions"] if k != src][0]
-    po = s["predictions"][other]
-    lines.append(f"참고 {other}: {po['status']}" + (f" ({', '.join(po.get('reasons', []))[:45]})" if po["status"] != "estimate" else
-                                                   " ψ " + fmt((po.get('angles_deg') or {}).get(KEYS[0]))))
-    lines.append("(정답 = 평가 전용, AI 입력에 없음)")
-    pp = (s.get("position_predictions") or {}).get(src)
-    gp = gt.get("projected_grasp_mm")
+    m, entry = (res or {}).get("metrics") or {}, (res or {}).get("entry") or {}
+    best = CANDS["cand"][0] if CANDS else None
+    setv(rec_v, f"{best['alpha']:.0f}°" if best else "-- (비교 필요)")
+    basis.set_text(f"면내 φ {best['inplane']:.0f}° · 높이 {best['h']:.2f} m\n후보 {len(CANDS['cand'])}개 중 splash 최소 ({best['max_cm']:.1f} cm)"
+                   if best else "후보 비교 필요")
+    draw_alpha(ax_a1, best["alpha"] if best else None, ACC)
+    setv(spl_v, fmt(m["max_splash_height"] * 100, 1, " cm") if m else "--")
+    spl_sub.set_text((f"입수 α {fmt(entry.get('alpha_deg'))} · 밖 {fmt(m.get('over_rim_mass_peak', 0) * 1000, 0, ' g')}"
+                      if m else "") + (" · 미리보기" if plan_src.startswith("preview") else ""))
     for a_ in pos_art:
         a_.remove()
     pos_art.clear()
-    gt_pt.set_data([gp[1]], [gp[2]]) if gp else gt_pt.set_data([], [])
-    if not pp or pp.get("status") == "not_implemented":
-        lines.append("파지 위치 추정: 미구현 (AI 복사본에 위치 모델 없음)")
-        ai_pt.set_data([], []); pos_note.set_text("AI 위치: 미구현")
+    if not s:
+        setv(badge, " 대기 "); badge.get_bbox_patch().set_facecolor("#a1a1aa"); stale.set_visible(False)
+        return
+    age = time.time() - s["timestamp_unix_s"]
+    src = s["primary_source"]
+    pr, gt, rec = s["predictions"][src], s["gt_eval_only"], s["inputs"][src]
+    pp = (s.get("position_predictions") or {}).get(src) or {}
+    chip_src.set_text("합성 센서" if src == "scene_ray" else "PhysX 핀")
+    if args.review:
+        stale.set_text(" 저장된 상태 재생 (실시간 아님) "); stale.get_bbox_patch().set_facecolor("#a1a1aa"); stale.set_visible(True)
+    elif age > 1.0:
+        stale.set_text(f" 이전 데이터 · {age:.0f} s 전 측정 "); stale.get_bbox_patch().set_facecolor(WARN); stale.set_visible(True)
     else:
-        pe, pc, pi = pp.get("position_mm") or {}, pp.get("candidate_position_mm") or {}, pp.get("interval_halfwidth_mm") or {}
-        y, z = pe.get("along_edge_y"), pe.get("inward_z")
-        lines.append(f"파지 위치 (모델 v1, 관찰 전용 · 로봇 이동에 안 씀): {pp['status']}")
-        lines.append(f"  y 긴 변 {fmt(y, 1, ' mm') if y is not None else '보류'}"
-                     f"{'' if y is None else ' ±' + fmt(pi.get('along_edge_y'), 1, '')} · "
-                     f"z 안쪽 {fmt(z, 1, ' mm') if z is not None else '보류'}"
-                     f"{'' if z is None else ' ±' + fmt(pi.get('inward_z'), 1, '')}"
-                     + (f" · 정답 y {gp[1]:+.1f}, z {gp[2]:+.1f}" if gp else ""))
-        if pp["status"] != "estimate":
-            lines.append(f"  보류: {', '.join(pp.get('reasons', []))[:58]}")
-        if y is not None and z is not None:
-            ai_pt.set_data([y], [z]); pos_note.set_text("")
+        stale.set_visible(False)
+    ok = pr["status"] == "estimate"
+    badge.set_text(" 추정 " if ok else " 보류 "); badge.get_bbox_patch().set_facecolor("#22c55e" if ok else WARN)
+    # 카드 1: 핀
+    shown = src
+    if "left_depth_mm" not in rec:
+        oth = [k for k in s["inputs"] if "left_depth_mm" in s["inputs"][k]]
+        if oth:
+            shown, rec = oth[0], s["inputs"][oth[0]]
+    if "left_depth_mm" in rec:
+        for j, key in enumerate(("left_depth_mm", "right_depth_mm")):
+            M = np.array(rec[key]).reshape(5, 5)
+            ims[j].set_data(M)
+            zy, zz = [], []
+            for i in range(5):
+                for k in range(5):
+                    v = M[i, k]
+                    tt = cell_txt[j][i][k]
+                    if v > 0.3:
+                        tt.set_text(f"{v:.1f}"); tt.set_color("#0b0b0e" if v > VMAX * 0.55 else "#fafafa")
+                    else:
+                        tt.set_text(""); zy.append(PIN[k]); zz.append(PIN[i])
+            zero_dots[j].set_offsets(np.c_[zy, zz] if zy else np.zeros((0, 2)))
+        dep = (np.array(rec["left_depth_mm"]) + np.array(rec["right_depth_mm"])) / 2
+        pin_info.set_text(f"눌린 핀 {int((dep > 0.6).sum())} / 25")
+        pin_info2.set_text(f"간격 {rec['gap_mm']:.1f} mm" + ("" if shown == src else "\nPhysX 핀 표시\n(합성 입력 범위 밖)"))
+    pos_note.set_text(s.get("position_note") or ""); pos_note.set_visible(bool(s.get("position_note")))
+    # 카드 2: 위치 그림
+    gp = gt.get("projected_grasp_mm")
+    pe = pp.get("position_mm") or {}
+    y, z = pe.get("along_edge_y"), pe.get("inward_z")
+    hw = pp.get("interval_halfwidth_mm") or {}
+    xs, zs = [-160, 160], [-20, 45]
+    if gp:
+        gt_pt.set_data([gp[1]], [gp[2]])
+        xs += [gp[1]]; zs += [gp[2]]
+        out = abs(gp[1]) > 149.5 or gp[2] < -1.0 or gp[2] > 106
+        gt_out.set_text(f"  판 밖 (z {gp[2]:.1f})" if out else ""); gt_out.set_position((gp[1], gp[2]))
+    axP.set_xlim(min(xs) - 15, max(xs) + 15); axP.set_ylim(min(zs) - 6, max(zs) + 12)
+    top_lbl.set_text(f"↑ 판은 z = 105 mm 까지"); top_lbl.set_position((-146, max(zs) + 10))
+    zoom_box.set_bounds(min(xs) - 15, min(zs) - 6, max(xs) - min(xs) + 30, max(zs) - min(zs) + 18)
+    gt_t.set_data([gp[1]], [gp[2]]) if gp else gt_t.set_data([], [])
+    if y is not None and z is not None:
+        ai_pt.set_data([y], [z]); ai_t.set_data([y], [z]); pos_center.set_text("")
+    else:
+        ai_pt.set_data([], []); ai_t.set_data([], [])
+        if z is not None:
+            hz = hw.get("inward_z", 0)
+            pos_art.append(axP.add_patch(Rectangle((-148.5, z - hz), 297, 2 * hz, fc=AI_C, alpha=0.35, ec=AI_C, lw=1)))
+            pos_art.append(axP.text(0, z + hz + 1, "AI: z 만 확정 → y 방향 띠", color=AI_C, fontsize=8, ha="center", va="bottom"))
+            pos_center.set_text("")
+        elif y is not None:
+            hy = hw.get("along_edge_y", 0)
+            pos_art.append(axP.add_patch(Rectangle((y - hy, 0), 2 * hy, 105, fc=AI_C, alpha=0.35, ec=AI_C, lw=1)))
+            pos_center.set_text("")
         else:
-            ai_pt.set_data([], [])
-            if z is not None:                                     # y 보류: 점 대신 알려진 z 띠 (y=0 으로 대체하지 않음)
-                pos_art.append(axP.axhspan(z - pi.get("inward_z", 0), z + pi.get("inward_z", 0), color=AI_C, alpha=0.35))
-                pos_note.set_text("AI: z 만 채택 (y 보류 → 띠로 표시)")
-            elif y is not None:
-                pos_art.append(axP.axvspan(y - pi.get("along_edge_y", 0), y + pi.get("along_edge_y", 0), color=AI_C, alpha=0.35))
-                pos_note.set_text("AI: y 만 채택 (z 보류 → 띠로 표시)")
+            pos_center.set_text("위치 미확정")
+    # 카드 2: 숫자
+    est, itv = pr.get("angles_deg") or {}, pr.get("interval_halfwidth_deg") or {}
+    if ok:
+        setv(psi_v, f"{est[KEYS[0]]:+.1f}°")
+        psi_sub.set_text(f"±{itv.get(KEYS[0], 0):.1f}°   정답 {gt['angles_deg'][KEYS[0]]:+.1f}°")
+        draw_psi(est[KEYS[0]])
+    else:
+        setv(psi_v, "보류", WARN); psi_sub.set_text(f"{short_reason(pr.get('reasons'))}   정답 {gt['angles_deg'][KEYS[0]]:+.1f}°")
+        draw_psi(None)
+    psi_sub.set_color(DIM)
+    if pp.get("status") in (None, "not_implemented"):
+        setv(y_v, "--", DIM); setv(z_v, "--", DIM); y_sub.set_text("위치 모델 없음"); z_sub.set_text("")
+    else:
+        for vv, ss, val, key, gi in ((y_v, y_sub, y, "along_edge_y", 1), (z_v, z_sub, z, "inward_z", 2)):
+            g_ = f"정답 {gp[gi]:+.1f}" if gp else ""
+            if val is None:
+                setv(vv, "보류", WARN); ss.set_text(f"{short_reason(pp.get('reasons'), key)}   {g_}")
             else:
-                pos_note.set_text("AI 위치 보류")
-    b_txt.set_text("\n".join(lines))
-    # C
-    link = (s.get("plan") or {}).get("link") or {}
-    cand_ = (s.get("plan") or {}).get("candidate") or {}
-    ai_now = s["ai_alpha_now_deg"].get(src)
-    c_lines = [f"현재 α: AI 추정 기반 {fmt(ai_now)} · 시뮬 정답 {fmt(gt['alpha_now_deg'])} (그리퍼 자세 R_WS ∘ 추정 R_GO)", rec_line]
-    if cand_:
-        c_lines.append(f"이번 실행 명령: φ {cand_['inplane_deg']:.0f}°, tilt {cand_['tilt_deg']:.0f}° → α "
-                       f"{fmt((s.get('plan') or {}).get('target_alpha_deg'))}, h {cand_['height_m']:.2f} m")
-    if link:
-        c_lines.append(f"AI 연결 ({link.get('mode')}): {'사용' if link.get('used') else '미사용'}"
-                       + (" — 보류/오래된 입력, 기존 핀 기하 추정 경로" if link.get("mode") != "off" and not link.get("used") else ""))
-    c_txt.set_text("\n".join(c_lines))
-    # D
-    rel = s.get("release") or {}
-    plan_src = (rjson(os.path.join(D, "plan_release.json")) or {}).get("source", "")
-    m = (res or {}).get("metrics") or {}
-    entry = (res or {}).get("entry") or {}
-    d_lines = [f"명령 α {fmt(rel.get('target_alpha_deg') or (s.get('plan') or {}).get('target_alpha_deg'))} · "
-               f"실제 릴리스 α {fmt(rel.get('release_alpha_deg'), 2)} (PhysX 판 법선, 놓는 순간) · "
-               f"입수 직전 α {fmt(entry.get('alpha_deg'), 2)} (Newton)",
-               f"놓는 순간 목표 대비 (평가): 각도 {fmt(rel.get('release_angle_err_deg_eval'), 2)}, "
-               f"위치 {fmt(rel.get('release_pos_err_mm_eval'), 1, ' mm')}",
-               f"splash 최대 높이 {fmt(m.get('max_splash_height', None) and m['max_splash_height'] * 100, 1, ' cm')} · "
-               f"액면 위 튄 질량 피크 {fmt(m.get('above_surface_mass_peak', None) and m['above_surface_mass_peak'] * 1000, 0, ' g')} · "
-               f"용기 밖(rim 위) 질량 피크 {fmt(None if m.get('over_rim_mass_peak') is None else m['over_rim_mass_peak'] * 1000, 1, ' g')}",
-               "Newton 은 계획 놓는 자세에서 시작 (실시간 dx 32 mm, k=2 조정값) — 실물 용탕 예측 아님"]
-    if plan_src.startswith("preview"):
-        d_lines.insert(0, "※ 지금 Newton 화면은 미리보기 (로봇 없이 권장 후보를 놓음). 아래 로봇 값은 지난 실행")
-    rc = (s.get("plan") or {}).get("recheck")
+                setv(vv, f"{val:+.1f} mm"); ss.set_text(f"±{hw.get(key, 0):.1f}   {g_}")
+    # 기하 (관찰 전용; 현재 프레임 결과만 표시)
+    gs = rjson(os.path.join(D, "geometry_state.json"))
+    geo_pt.set_data([], [])
+    if gs and gs.get("run_id") == s["run_id"]:
+        g = (((gs.get("results") or {}).get(src) or {}).get("result")) or {}
+        lag = s["frame_id"] - gs["frame_id"]
+        if lag:
+            geo_line.set_text(f"기하: 이전 프레임 결과 ({lag} 전) — 표시 안 함"); geo_line.set_color(DIM)
+        else:
+            ga, gpos = g.get("angles_deg"), g.get("position_mm") or {}
+            gy, gz = gpos.get("along_edge_y"), gpos.get("inward_z")
+            r_ = short_reason(g.get("reasons"))
+            geo_line.set_text(f"기하: ψ {('%+.1f°' % ga[KEYS[0]]) if ga else '보류'} · y {('%+.1f' % gy) if gy is not None else '보류'}"
+                              f" · z {('%+.1f mm' % gz) if gz is not None else '보류'}" + (f"  ({r_})" if r_ else ""))
+            geo_line.set_color(GEO_C)
+            if gy is not None and gz is not None:
+                geo_pt.set_data([gy], [gz])
+            elif gz is not None:
+                pos_art.extend(axP.plot([-148.5, 148.5], [gz, gz], color=GEO_C, lw=2, ls=":"))
+    else:
+        geo_line.set_text("기하: 결과 없음"); geo_line.set_color(DIM)
+    # 카드 3/4
+    rel, plan = s.get("release") or {}, s.get("plan") or {}
+    cmd = rel.get("target_alpha_deg") or plan.get("target_alpha_deg")
+    cand = plan.get("candidate") or {}
+    setv(cmd_v, fmt(cmd)); cmd_sub.set_text(f"면내 φ {cand['inplane_deg']:.0f}° · 높이 {cand['height_m']:.2f} m" if cand else "")
+    ra = rel.get("release_alpha_deg")
+    setv(rel_v, fmt(ra, 1)); rel_sub.set_text(f"명령 대비 {ra - cmd:+.1f}°" if (ra is not None and cmd) else "")
+    draw_alpha(ax_a2, ra, AI_C)
+    te = rel.get("release_angle_err_deg_eval")
+    if te is None:
+        setv(err_v, "--", DIM); err_sub.set_text("")
+    else:
+        bad = te > 5.0
+        setv(err_v, f"{te:.1f}°", RED if bad else FG)
+        err_sub.set_text((f"α 정상 · 면내 회전 오차" if (bad and ra is not None and cmd and abs(ra - cmd) < 1)
+                          else "목표 판 자세 대비") + f" · 위치 {fmt(rel.get('release_pos_err_mm_eval'), 0, ' mm')}")
+        err_sub.set_color(RED if bad else DIM)
+    rc = plan.get("recheck")
     if rc:
-        d_lines.insert(1, f"놓기 직전 AI 재확인: {'보정함' if rc.get('used') else '보정 안 함'} — {rc.get('reason')}"
-                          + (f" (계획 대비 {rc['change_vs_plan_deg']:.1f}°, 추정 {rc.get('estimate_frames')}/{rc.get('frames')} 프레임)"
-                             if rc.get("change_vs_plan_deg") is not None else ""))
-    if not m:
-        d_lines[-2] = "splash: Newton 결과 전/계산 중"
-    d_txt.set_text("\n".join(d_lines))
+        if rc.get("used"):
+            setv(rc_v, f"보정 {rc['change_vs_plan_deg']:.0f}°"); rc_sub.set_text("hold 중 AI 중앙값")
+        else:
+            setv(rc_v, "보정 안 함", WARN); rc_sub.set_text(short_reason([rc.get("reason", "")]) or rc.get("reason", "")[:24])
+    else:
+        setv(rc_v, "--", DIM); rc_sub.set_text("")
+    # 상세 보기
+    mm_ = s.get("model") or {}
+    details.set_text("\n".join([
+        f"run {s['run_id']}   frame {s['frame_id']}   phase {s['phase']}   t_sim {s['t_sim']:.2f} s",
+        f"angle model {mm_.get('version')}  {str(mm_.get('sha256'))[:16]}",
+        f"position model {mm_.get('position_version')}  {str(mm_.get('position_sha256'))[:16]}",
+        f"AI source commit {mm_.get('source')}",
+        f"input {rec.get('source')}   gap {rec.get('gap_mm', 0):.1f} mm (모델 학습 23.5–30.5)",
+        f"angle reasons: {', '.join(pr.get('reasons', [])) or '-'}"[:110],
+        f"position reasons: {', '.join(pp.get('reasons', [])) or '-'}"[:110],
+        f"angle scope: {pr.get('angle_scope', '-')}"[:110],
+        f"live dir: {os.path.relpath(D, ROOT)}",
+        "ψ: R_GO = Ry(β)Rz(γ)Rx(ψ) 의 면내각 (모델 G 좌표)",
+        "α: 판 평면과 수면 사이 각 (0° 눕힘, 90° 수직)",
+        "위치: 그리퍼 원점의 판 중앙면 투영 (잡는 변 중점 기준)",
+        "Newton splash 는 계획 놓는 자세에서 시작, k=2 조정값 — 실물 예측 아님"]))
 
 
 redraw()
@@ -421,13 +541,13 @@ if args.snapshot:
         on_save(None)
     if args.compare:
         on_compare(None)
+    details.set_visible(args.details)
     redraw()
     fig.savefig(args.snapshot, dpi=90, facecolor=BG)
-    print(msg.get_text())
     sys.exit(0)
 while True:
     try:
         redraw()
     except Exception as ex:                                    # 쓰는 중인 파일 등 — 다음 주기에 다시
-        msg.set_text(f"갱신 오류: {ex}"[:120])
+        msg.set_text(f"갱신 오류: {ex}"[:60])
     plt.pause(0.3)

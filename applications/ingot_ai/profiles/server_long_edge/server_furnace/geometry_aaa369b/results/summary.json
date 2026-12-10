@@ -1,0 +1,635 @@
+{
+  "single_grasp": {
+    "scene_ray/plan": {
+      "frames(seeds, AI-off batch runs)": 20,
+      "geometry_status": {
+        "partial": 20
+      },
+      "geometry_psi_accepted_abs_err": {
+        "n": 4,
+        "mean": 10.48,
+        "max": 16.25
+      },
+      "geometry_z_accepted_abs_err": {
+        "n": 4,
+        "mean": 1.26,
+        "max": 3.32
+      },
+      "geometry_y_accepted_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "geometry_candidate_psi_abs_err(debug)": {
+        "n": 20,
+        "mean": 6.49,
+        "max": 16.25
+      },
+      "learned_psi_accepted_abs_err": {
+        "n": 20,
+        "mean": 3.48,
+        "max": 12.09
+      },
+      "learned_z_accepted_abs_err": {
+        "n": 19,
+        "mean": 1.8,
+        "max": 4.97
+      },
+      "learned_y_accepted_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "geometry_compute_s_mean": 0.73
+    },
+    "scene_ray/release": {
+      "frames(seeds, AI-off batch runs)": 20,
+      "geometry_status": {
+        "partial": 20
+      },
+      "geometry_psi_accepted_abs_err": {
+        "n": 6,
+        "mean": 9.05,
+        "max": 17.48
+      },
+      "geometry_z_accepted_abs_err": {
+        "n": 9,
+        "mean": 1.63,
+        "max": 4.87
+      },
+      "geometry_y_accepted_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "geometry_candidate_psi_abs_err(debug)": {
+        "n": 20,
+        "mean": 7.82,
+        "max": 17.48
+      },
+      "learned_psi_accepted_abs_err": {
+        "n": 20,
+        "mean": 3.73,
+        "max": 7.43
+      },
+      "learned_z_accepted_abs_err": {
+        "n": 19,
+        "mean": 1.95,
+        "max": 5.01
+      },
+      "learned_y_accepted_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "geometry_compute_s_mean": 0.79
+    },
+    "isaac_pins/plan": {
+      "frames(seeds, AI-off batch runs)": 20,
+      "geometry_status": {
+        "abstain": 15,
+        "partial": 5
+      },
+      "geometry_psi_accepted_abs_err": {
+        "n": 1,
+        "mean": 12.51,
+        "max": 12.51
+      },
+      "geometry_z_accepted_abs_err": {
+        "n": 1,
+        "mean": 4.01,
+        "max": 4.01
+      },
+      "geometry_y_accepted_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "geometry_candidate_psi_abs_err(debug)": {
+        "n": 5,
+        "mean": 5.84,
+        "max": 12.51
+      },
+      "learned_psi_accepted_abs_err": {
+        "n": 5,
+        "mean": 2.07,
+        "max": 3.72
+      },
+      "learned_z_accepted_abs_err": {
+        "n": 5,
+        "mean": 2.53,
+        "max": 6.81
+      },
+      "learned_y_accepted_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "geometry_compute_s_mean": 0.17
+    },
+    "isaac_pins/release": {
+      "frames(seeds, AI-off batch runs)": 20,
+      "geometry_status": {
+        "partial": 6,
+        "abstain": 14
+      },
+      "geometry_psi_accepted_abs_err": {
+        "n": 1,
+        "mean": 22.08,
+        "max": 22.08
+      },
+      "geometry_z_accepted_abs_err": {
+        "n": 1,
+        "mean": 4.59,
+        "max": 4.59
+      },
+      "geometry_y_accepted_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "geometry_candidate_psi_abs_err(debug)": {
+        "n": 6,
+        "mean": 9.08,
+        "max": 22.08
+      },
+      "learned_psi_accepted_abs_err": {
+        "n": 6,
+        "mean": 5.9,
+        "max": 11.82
+      },
+      "learned_z_accepted_abs_err": {
+        "n": 6,
+        "mean": 3.5,
+        "max": 7.4
+      },
+      "learned_y_accepted_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "geometry_compute_s_mean": 0.19
+    }
+  },
+  "fixture": {
+    "scene_ray/learned/n1": {
+      "trials": 13,
+      "status": {
+        "partial": 13
+      },
+      "y_accepted": 0,
+      "z_accepted": 13,
+      "both_accepted": 0,
+      "y_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "z_abs_err": {
+        "n": 13,
+        "mean": 1.93,
+        "max": 3.43
+      },
+      "both_2d_err_mean": null,
+      "candidate_y_abs_err(debug)": {
+        "n": 13,
+        "mean": 36.97,
+        "max": 98.52
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 13,
+        "mean": 1.93,
+        "max": 3.43
+      },
+      "angles_accepted": 13,
+      "psi_abs_err": {
+        "n": 13,
+        "mean": 4.58,
+        "max": 10.31
+      },
+      "compute_s_mean": 0.04
+    },
+    "scene_ray/learned/n3": {
+      "trials": 13,
+      "status": {
+        "estimate": 1,
+        "partial": 12
+      },
+      "y_accepted": 1,
+      "z_accepted": 13,
+      "both_accepted": 1,
+      "y_abs_err": {
+        "n": 1,
+        "mean": 3.23,
+        "max": 3.23
+      },
+      "z_abs_err": {
+        "n": 13,
+        "mean": 1.61,
+        "max": 3.19
+      },
+      "both_2d_err_mean": 3.38,
+      "candidate_y_abs_err(debug)": {
+        "n": 13,
+        "mean": 29.77,
+        "max": 72.48
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 13,
+        "mean": 1.61,
+        "max": 3.19
+      },
+      "angles_accepted": 0,
+      "psi_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "compute_s_mean": 0.07
+    },
+    "scene_ray/learned/n7": {
+      "trials": 13,
+      "status": {
+        "estimate": 13
+      },
+      "y_accepted": 13,
+      "z_accepted": 13,
+      "both_accepted": 13,
+      "y_abs_err": {
+        "n": 13,
+        "mean": 2.71,
+        "max": 6.38
+      },
+      "z_abs_err": {
+        "n": 13,
+        "mean": 2.29,
+        "max": 3.93
+      },
+      "both_2d_err_mean": 3.94,
+      "candidate_y_abs_err(debug)": {
+        "n": 13,
+        "mean": 2.71,
+        "max": 6.38
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 13,
+        "mean": 2.29,
+        "max": 3.93
+      },
+      "angles_accepted": 0,
+      "psi_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "compute_s_mean": 0.13
+    },
+    "scene_ray/geometry/n1": {
+      "trials": 13,
+      "status": {
+        "partial": 13
+      },
+      "y_accepted": 0,
+      "z_accepted": 2,
+      "both_accepted": 0,
+      "y_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "z_abs_err": {
+        "n": 2,
+        "mean": 0.34,
+        "max": 0.68
+      },
+      "both_2d_err_mean": null,
+      "candidate_y_abs_err(debug)": {
+        "n": 13,
+        "mean": 56.61,
+        "max": 123.7
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 13,
+        "mean": 1.82,
+        "max": 3.51
+      },
+      "angles_accepted": 1,
+      "psi_abs_err": {
+        "n": 1,
+        "mean": 3.1,
+        "max": 3.1
+      },
+      "compute_s_mean": 0.77
+    },
+    "scene_ray/geometry/n3": {
+      "trials": 13,
+      "status": {
+        "partial": 13
+      },
+      "y_accepted": 1,
+      "z_accepted": 2,
+      "both_accepted": 0,
+      "y_abs_err": {
+        "n": 1,
+        "mean": 8.63,
+        "max": 8.63
+      },
+      "z_abs_err": {
+        "n": 2,
+        "mean": 0.12,
+        "max": 0.21
+      },
+      "both_2d_err_mean": null,
+      "candidate_y_abs_err(debug)": {
+        "n": 13,
+        "mean": 61.75,
+        "max": 106.47
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 13,
+        "mean": 1.61,
+        "max": 4.81
+      },
+      "angles_accepted": 1,
+      "psi_abs_err": {
+        "n": 1,
+        "mean": 0.55,
+        "max": 0.55
+      },
+      "compute_s_mean": 1.88
+    },
+    "scene_ray/geometry/n7": {
+      "trials": 13,
+      "status": {
+        "estimate": 2,
+        "partial": 11
+      },
+      "y_accepted": 4,
+      "z_accepted": 5,
+      "both_accepted": 3,
+      "y_abs_err": {
+        "n": 4,
+        "mean": 7.65,
+        "max": 12.36
+      },
+      "z_abs_err": {
+        "n": 5,
+        "mean": 1.57,
+        "max": 2.68
+      },
+      "both_2d_err_mean": 6.5,
+      "candidate_y_abs_err(debug)": {
+        "n": 13,
+        "mean": 4.64,
+        "max": 12.36
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 13,
+        "mean": 2.02,
+        "max": 4.42
+      },
+      "angles_accepted": 5,
+      "psi_abs_err": {
+        "n": 5,
+        "mean": 7.22,
+        "max": 10.11
+      },
+      "compute_s_mean": 4.44
+    },
+    "isaac_pins/learned/n1": {
+      "trials": 13,
+      "status": {
+        "abstain": 11,
+        "partial": 2
+      },
+      "y_accepted": 0,
+      "z_accepted": 2,
+      "both_accepted": 0,
+      "y_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "z_abs_err": {
+        "n": 2,
+        "mean": 2.16,
+        "max": 2.89
+      },
+      "both_2d_err_mean": null,
+      "candidate_y_abs_err(debug)": {
+        "n": 13,
+        "mean": 37.83,
+        "max": 74.27
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 13,
+        "mean": 2.52,
+        "max": 7.48
+      },
+      "angles_accepted": 2,
+      "psi_abs_err": {
+        "n": 2,
+        "mean": 7.15,
+        "max": 9.65
+      },
+      "compute_s_mean": 0.03
+    },
+    "isaac_pins/learned/n3": {
+      "trials": 13,
+      "status": {
+        "abstain": 12,
+        "partial": 1
+      },
+      "y_accepted": 0,
+      "z_accepted": 1,
+      "both_accepted": 0,
+      "y_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "z_abs_err": {
+        "n": 1,
+        "mean": 3.22,
+        "max": 3.22
+      },
+      "both_2d_err_mean": null,
+      "candidate_y_abs_err(debug)": {
+        "n": 13,
+        "mean": 32.31,
+        "max": 64.3
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 13,
+        "mean": 2.22,
+        "max": 6.06
+      },
+      "angles_accepted": 0,
+      "psi_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "compute_s_mean": 0.08
+    },
+    "isaac_pins/learned/n7": {
+      "trials": 13,
+      "status": {
+        "abstain": 11,
+        "estimate": 2
+      },
+      "y_accepted": 2,
+      "z_accepted": 2,
+      "both_accepted": 2,
+      "y_abs_err": {
+        "n": 2,
+        "mean": 6.38,
+        "max": 11.0
+      },
+      "z_abs_err": {
+        "n": 2,
+        "mean": 3.17,
+        "max": 3.43
+      },
+      "both_2d_err_mean": 7.46,
+      "candidate_y_abs_err(debug)": {
+        "n": 13,
+        "mean": 3.82,
+        "max": 11.0
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 13,
+        "mean": 2.81,
+        "max": 7.55
+      },
+      "angles_accepted": 0,
+      "psi_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "compute_s_mean": 0.15
+    },
+    "isaac_pins/geometry/n1": {
+      "trials": 13,
+      "status": {
+        "abstain": 11,
+        "partial": 2
+      },
+      "y_accepted": 0,
+      "z_accepted": 2,
+      "both_accepted": 0,
+      "y_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "z_abs_err": {
+        "n": 2,
+        "mean": 4.58,
+        "max": 5.13
+      },
+      "both_2d_err_mean": null,
+      "candidate_y_abs_err(debug)": {
+        "n": 2,
+        "mean": 65.2,
+        "max": 66.62
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 2,
+        "mean": 4.58,
+        "max": 5.13
+      },
+      "angles_accepted": 0,
+      "psi_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "compute_s_mean": 0.17
+    },
+    "isaac_pins/geometry/n3": {
+      "trials": 13,
+      "status": {
+        "abstain": 11,
+        "partial": 2
+      },
+      "y_accepted": 0,
+      "z_accepted": 1,
+      "both_accepted": 0,
+      "y_abs_err": {
+        "n": 0,
+        "mean": null,
+        "max": null
+      },
+      "z_abs_err": {
+        "n": 1,
+        "mean": 4.13,
+        "max": 4.13
+      },
+      "both_2d_err_mean": null,
+      "candidate_y_abs_err(debug)": {
+        "n": 2,
+        "mean": 85.57,
+        "max": 119.38
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 2,
+        "mean": 4.17,
+        "max": 4.2
+      },
+      "angles_accepted": 1,
+      "psi_abs_err": {
+        "n": 1,
+        "mean": 7.6,
+        "max": 7.6
+      },
+      "compute_s_mean": 0.38
+    },
+    "isaac_pins/geometry/n7": {
+      "trials": 13,
+      "status": {
+        "abstain": 11,
+        "estimate": 1,
+        "partial": 1
+      },
+      "y_accepted": 1,
+      "z_accepted": 1,
+      "both_accepted": 1,
+      "y_abs_err": {
+        "n": 1,
+        "mean": 8.47,
+        "max": 8.47
+      },
+      "z_abs_err": {
+        "n": 1,
+        "mean": 4.1,
+        "max": 4.1
+      },
+      "both_2d_err_mean": 9.42,
+      "candidate_y_abs_err(debug)": {
+        "n": 2,
+        "mean": 4.27,
+        "max": 8.47
+      },
+      "candidate_z_abs_err(debug)": {
+        "n": 2,
+        "mean": 4.4,
+        "max": 4.69
+      },
+      "angles_accepted": 1,
+      "psi_abs_err": {
+        "n": 1,
+        "mean": 14.82,
+        "max": 14.82
+      },
+      "compute_s_mean": 0.72
+    }
+  },
+  "notes": [
+    "observation only; no model output (accepted or candidate) was used for robot motion",
+    "independent unit: single grasp = seed (plan/release frames reported separately); fixture = seed (one 7-probe trial)",
+    "scene_ray = synthetic sensor from the scene's true relative pose (gap 27 mm demo reference); isaac_pins = PhysX pin joints (gap ~31 mm)",
+    "candidate errors are debug-only references"
+  ]
+}

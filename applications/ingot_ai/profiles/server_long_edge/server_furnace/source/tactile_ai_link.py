@@ -47,6 +47,7 @@ class TactileAI:
         if parent not in sys.path:
             sys.path.insert(0, parent)
         pkg = os.path.basename(vendor_dir)
+        self._pkg = pkg
         mod = __import__(pkg + ".model", fromlist=["AngleModel"])
         ss = __import__(pkg + ".scene_sensor", fromlist=["write_contact_from_plate_transform"])
         sn = __import__(pkg + ".sensor", fromlist=["rotation", "PROFILES"])
@@ -107,6 +108,22 @@ class TactileAI:
         out["source_timestamp_unix_s"] = rec.get("timestamp_unix_s")
         out["timestamp_unix_s"] = time.time()
         return out
+
+    def synthetic_contact_unchecked(self, T_GO_m, gap_mm=None, rng=None):
+        """지그 다중 측정용 합성 접촉: scene_sensor 와 같은 observe() 식이지만 학습 범위 검사를 하지 않는다.
+        Codex train_sequence.generate 처럼 판 밖 빈 접촉·코너도 그대로 만든다 (다중 측정은 빈 접촉도 정보).
+        정답 자세로 센서를 시뮬레이션할 뿐 AI 입력 레코드에는 정답이 없다."""
+        sn = __import__(self._pkg + ".sensor", fromlist=["observe"])
+        ang = angles_from_R(T_GO_m[:3, :3])
+        near = np.array(near_edge_mm(T_GO_m, self.profile_cfg["length"] / 1000.0))
+        gap = self.demo_gap_mm if gap_mm is None else gap_mm
+        d = sn.observe([ang[k] for k in ANGLE_KEYS], near[None, 1:], gap, x_offset=near[0], profile=PROFILE)[0]
+        if rng is not None:
+            d = d + rng.normal(0, 0.1, 50)
+        rec = self.record_from_vector(np.r_[np.clip(d, 0, 12.5), gap], PROFILE)
+        rec["source"] = "synthetic_scene_ray_model_unchecked_fixture"
+        rec["timestamp_unix_s"] = time.time()
+        return rec
 
     def estimate_position(self, rec):
         """위치 모델 (좌표별 보류). 모델이 없거나 입력이 맞지 않으면 abstain."""

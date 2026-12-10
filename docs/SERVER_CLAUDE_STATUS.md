@@ -185,3 +185,96 @@ bash isaac/furnace/run_tactile_ai_batch.sh wideyaw "201 202 203 204 205 206 207 
   - 지그 고정, 긴 변 방향으로 0/±48/±96/±144 mm 반복 접촉하는 새 로봇 시퀀스가 필요해요.
   - 사용자 요청 범위 밖이라 이번에는 연결하지 않았어요. 진행하려면 지그 배치와 로봇 도달·충돌 확인부터 해야 해요.
 - **실물:** 핀 보정과 Hall 센서 검증은 하지 않았어요.
+
+---
+
+# 추가: 기하 추정기 (aaa369b) + 지그 다중 측정 + 패널 재구성 (2026-12-10 저녁)
+
+시뮬레이션만 실행했어요. 기존 furnace 수정사항과 실행 중인 브리지는 유지했어요. 모델 결과(채택값·후보값)는 로봇 이동에 쓰지 않았어요.
+파일 위치: [`server_furnace/geometry_aaa369b/`](../applications/ingot_ai/profiles/server_long_edge/server_furnace/geometry_aaa369b/).
+
+## 적용 커밋과 해시
+
+- `aaa369b`를 받았어요.
+- 예제 2개 실행: 단일 1.6 s, 7회 5.7 s. `unittest`는 19개 모두 통과했어요.
+- 서버 복사본에는 `geometric_pose.py`, `sequential_position.py`, `sequence_{3,5,7}.npz`만 추가했어요.
+  - SHA는 Codex `hashes.json`과 일치해요. `source/SOURCE.json`에 기록했어요.
+  - 기존 파일은 2c12d21과 같아요.
+
+## 실행 명령 (서버 `/home/oem/doosan_kos`)
+
+```bash
+# 단일 파지: 저장된 입력에 기하 추정 (Isaac 밖, 호스트 venv SciPy)
+~/venvs/furnace_newton/bin/python isaac/furnace/run_geometry_observer.py --runs output/furnace/robot_charge_demo/tai_main_s*_off output/furnace/robot_charge_demo/tai_wideyaw_s*_off output/furnace/tactile_ai/gui_runs/gui_seed*/isaac
+# 실시간 관찰 (demo_ingot.sh 가 함께 띄움, 최신 프레임만)
+~/venvs/furnace_newton/bin/python isaac/furnace/run_geometry_observer.py --watch output/furnace/live/ingot
+# 지그 다중 측정 (헤드리스 Isaac, seed = 독립 시행)
+bash isaac/furnace/run_fixture_batch.sh "301 302 303 304 305 306 307 308 309 310 311 312"
+~/venvs/furnace_newton/bin/python isaac/furnace/run_geometry_observer.py --fixture output/furnace/robot_charge_demo/fix_s3*
+~/venvs/furnace_newton/bin/python isaac/furnace/geometry_report.py
+```
+
+- 배치는 12회 모두 종료코드 0이에요(`results/fixture_batch.log`). 표의 13번째 시행은 smoke 실행(seed 1)이에요.
+
+## 입력 출처와 측정 ID
+
+- **scene_ray:** 장면의 정답 상대 자세로 만든 합성 센서 입력(gap 27 mm)이에요.
+  - 지그 시나리오에서는 판 밖 빈 접촉도 만들어요. 학습 범위 검사를 하지 않는다는 점은 Codex `train_sequence`와 같아요.
+- **isaac_pins:** PhysX 핀 관절 입력(gap 약 31 mm)이에요. 기하 모델은 25–30.5 mm만 받아서 대부분 보류해요. 측정값을 27 mm로 바꾸지 않았어요.
+- **측정 ID:** `fix_s<seed>/probe<i>`. 시퀀스 파일의 `measurement_id`에 있어요.
+- **이동량:** 명령한 지그 축 이동량이에요. 정답이 아니에요.
+  - 정답 기준 실제 이동과의 차이는 최대 1.1 mm였어요(98회, 평가 전용).
+  - 98개 위치 모두 IK로 도달했어요.
+
+## 출력 경로
+
+- **비교 결과:** `geometry_aaa369b/results/{single_frames.csv, fixture_compare.csv, summary.json, single.png, fixture.png}`
+- **지그 입력과 평가 정답:** `results/fixture_inputs/fix_s*/`
+  - 시퀀스 1/3/7회 × 2 입력
+  - `truth_evaluation_only.json`
+- **데모 수정 diff:** `geometry_aaa369b/run_robot_charge_demo.fixture_probe.diff` (`--fixture_probe`, 49c44cc 이후분)
+- **누적 diff:** `server_furnace/patches/`
+- **새 소스:** `server_furnace/source/`
+
+## 결과
+
+- **단일 파지 (scene_ray, 20 seed × 계획/놓기 직전):**
+  - 기하 ψ 채택 4/20, 6/20회, 오차 평균 10.5°, 9.1°(최대 17.5°). 학습 모델은 3.5–3.7°예요.
+  - 기하 z 채택 4/20, 9/20회, 1.3–1.6 mm. y 채택 0회.
+- **지그 13회 시행 (scene_ray):**
+  - 학습 7회: 13/13 채택, y 평균 2.7 mm(최대 6.4), z 2.3 mm(최대 3.9).
+  - 기하 7회: 두 좌표 모두 채택 3/13, y 7.7 mm(최대 12.4), z 1.6 mm. 각도 5회 채택, ψ 7.2°(최대 10.1°).
+  - 1회와 3회는 두 모델 모두 y를 거의 채택하지 못했어요.
+- **처리시간:** 학습 0.04–0.13 s, 기하 0.8 / 1.9 / 4.4 s(1/3/7회).
+
+## 실패 사례 (기하 모델)
+
+단일 파지에서 각도를 채택한 7건을 점검했어요(정답 파라미터의 잔차와 비교, 평가 전용).
+
+- **6건:** 틀린 해(ψ 8–17° 어긋남)의 잔차가 0.08–0.095 mm로, 정답(0.09–0.17)보다 작았어요. 노이즈 0.1 mm에서 해가 모호한데, 모호성 검사가 잡지 못했어요.
+- **1건 (`tai_main_s110_off` 계획 프레임):** 채택한 해의 잔차가 0.262 mm로 정답(0.119)보다 커요. 최적화가 전역 최소를 놓쳤는데도 채택됐어요.
+- **노이즈가 없으면:** 같은 자세에서 1.69°(정답 1.69°)를 정확히 찾았어요. 같은 입력에 학습 각도 모델은 14.1°를 냈어요.
+
+## 패널 (UI만 수정, 시뮬레이션·모델·로봇 로직은 그대로)
+
+- **구성:**
+  - 카드 4개: 핀 눌림(5×5 격자, 깊이 소수점 한 자리, 0 핀은 점, 좌우 0–8 mm 고정) / 인곳 파지 위치·자세 / 투입 계획 / 실행 결과.
+  - 위치는 잡는 변 근처를 확대한 판 그림 위에 표시하고, 판 전체 미리보기를 함께 둬요. 정답이 판 밖이면 축을 넓혀요.
+  - 기하 결과는 현재 프레임일 때만 표시해요.
+  - 보류는 이유 한 줄과 함께 표시해요. 전체 자세 오차가 5°를 넘으면 빨간색으로 강조해요.
+  - frame·모델·경로·정의는 '상세 보기'로 접었어요.
+- **캡처 (`results/panel_captures/`):**
+  - `panel_normal.png`: 지그 7회 seed 304, 위치 확정
+  - `panel_partial.png`: GUI seed 202, z만 확정
+  - `panel_abstain.png`: GUI seed 206, 전체 보류 + 32.1°
+  - `panel_abstain_stale_banner.png`: 이전 데이터 배너
+  - `panel_partial_details.png`: 상세 보기
+  - 캡처는 저장된 상태를 재생한 것이에요(`--review`).
+
+## 아직 안 한 것
+
+- **선행 수정 요청 두 가지:** 이번 커밋에는 넣지 않았어요.
+  - `ai_recheck`가 최신 프레임의 유효 시간·상태·범위를 다시 확인하도록 고치는 것.
+  - Newton을 실제 놓는 자세에서 시작하는 것.
+  - 그 전까지 AI on/off splash 비교는 AI 효과로 해석하지 않아요.
+- **실물:** 지그 시나리오의 실물 지그·충돌 확인과 실물 센서 검증은 하지 않았어요.

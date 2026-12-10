@@ -8,7 +8,7 @@
  
  HERE = os.path.dirname(os.path.abspath(__file__))
  ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-@@ -54,6 +55,16 @@
+@@ -54,6 +55,23 @@
  ap.add_argument("--frames_every", type=int, default=0, help="N 스텝마다 three_quarter/contact 프레임 PNG (0=끔)")
  ap.add_argument("--grasp_err", type=float, nargs=3, default=[0.0, 0.0, 0.0],
                  help="랙 위 판 초기 위치 오차 (S 기준 dx, dz, ry_deg) — 파지 오차 생성용")
@@ -22,20 +22,109 @@
 +                help="AI 추정을 놓는 자세 계산에 쓰기: off = 관찰만, psi = 면내 각만 AI (기울기·위치는 기존 핀 기하 추정), "
 +                     "all = 회전 3 축 AI. 보류/오래된 입력이면 쓰지 않고 기존 경로 유지")
 +ap.add_argument("--run_id", default=None)
++ap.add_argument("--fixture_probe", action="store_true",
++                help="지그 고정 다중 측정 (floor): 잉곳을 kinematic(고정) 으로 두고, 지그 축(긴 변)을 따라 첫 파지 기준 "
++                     "--probe_offsets 위치에서 잡았다 놓기를 반복하며 핀을 기록한다. 들어 올리기/놓기/용해로 없음. 모델 결과로 움직이지 않는다")
++ap.add_argument("--probe_offsets", type=float, nargs="+", default=[0, 48, -48, 96, -96, 144, -144],
++                help="첫 파지 기준 누적 이동량 [mm], 모델 판 축 O.y (지그 축) 방향")
++ap.add_argument("--probe_along_mm", type=float, default=100.0, help="잉곳의 지그 내 긴 변 방향 위치 랜덤 ± [mm] (추정기에 주지 않음)")
++ap.add_argument("--probe_psi_deg", type=float, default=10.0, help="그리퍼 면내 각(판 법선 축) 랜덤 ± [deg] (추정기에 주지 않음)")
  args, _ = ap.parse_known_args()
  
  from isaacsim import SimulationApp  # noqa: E402
-@@ -444,6 +455,9 @@
+@@ -162,6 +180,16 @@
+     T_WP0[:3, 3] += R_WP0[:, 1] * place["along_m"] + R_WP0[:, 2] * place["toward_robot_m"]
+     T_WP0[:3, :3] = rot("z", np.deg2rad(place["yaw_deg"])) @ R_WP0
+     print("[demo] 랜덤 배치 (GT, 평가·라벨 전용):", place, flush=True)
++FIX = args.fixture_probe and args.pick == "floor"
++probe_theta = 0.0
++if FIX:                                                      # 지그: yaw 는 지그와 정렬(0), 긴 변·안쪽 위치와 그리퍼 면내 각은 랜덤 (GT)
++    _rf = np.random.default_rng(args.seed if args.seed is not None else 0)
++    place = {"along_m": float(_rf.uniform(-1, 1) * args.probe_along_mm / 1000), "toward_robot_m": float(_rf.uniform(-1, 1) * args.place_err[1]),
++             "yaw_deg": 0.0}
++    probe_theta = float(_rf.uniform(-1, 1) * args.probe_psi_deg)
++    T_WP0 = T_WP0_nom.copy()
++    T_WP0[:3, 3] += R_WP0[:, 1] * place["along_m"] + R_WP0[:, 2] * place["toward_robot_m"]
++    print(f"[fixture] 지그 배치 (GT, 평가 전용): {place}, 그리퍼 면내 각 {probe_theta:.2f}°", flush=True)
+ dx_e, dz_e, ry_e = args.grasp_err
+ T_WP0[:3, 3] += R_WP @ np.array([dx_e, 0.0, 0.0]) + np.array([0, 0, 0])
+ plate_path = "/World/metal_plate"
+@@ -185,7 +213,18 @@
+ UsdShade.MaterialBindingAPI.Apply(pl.GetPrim()).Bind(UsdShade.Material(stage.GetPrimAtPath("/World/PhysMat/plate")),
+                                                    UsdShade.Tokens.weakerThanDescendants, "physics")
+ PhysxSchema.PhysxRigidBodyAPI.Apply(pl.GetPrim()).CreateEnableCCDAttr(True)
+-if args.pick == "floor":                                    # 받침목 2 개 (나무, 충돌 있음)
++if FIX:                                                      # 지그에 고정: 측정 사이에 움직이지 않는다
++    UsdPhysics.RigidBodyAPI(pl.GetPrim()).CreateKinematicEnabledAttr(True)
++    # 지그 블록: 잡히는 변에서 50 mm 안쪽부터 먼 변까지 받친다 (아래 jaw 가 잡는 변 근처에서 부딪히지 않게). 길이는 탐색 범위 포함
++    _jig = U.material(stage, "jig_steel", color=(0.35, 0.38, 0.42), rough=0.5, metal=0.4, scope="/World/Looks")
++    _dh = cfg["ingot_pick"]["dunnage_height_m"]
++    _y0, _y1 = INGOT_XY[1] - W_ / 2 + 0.05, INGOT_XY[1] + W_ / 2 + 0.02
++    _c = UsdGeom.Cube.Define(stage, "/World/Jig/block")
++    _c.CreateSizeAttr(1.0)
++    U._set_xf(_c, (INGOT_XY[0], (_y0 + _y1) / 2, _dh / 2), (0, 0, 0), s=(L_ + 0.5, _y1 - _y0, _dh))
++    U.bind(_c, _jig)
++    UsdPhysics.CollisionAPI.Apply(_c.GetPrim())
++if args.pick == "floor" and not FIX:                        # 받침목 2 개 (나무, 충돌 있음)
+     wood = U.material(stage, "dunnage_wood", color=(0.42, 0.31, 0.2), rough=0.9, scope="/World/Looks")
+     for k, sx in enumerate((-1, 1)):
+         c = UsdGeom.Cube.Define(stage, f"/World/Dunnage/bar{k}")
+@@ -253,6 +292,27 @@
+     q, pe, re = ik_clear(T_S, q_seed, base_T_pick) if args.pick == "floor" else kin.ik(link6_from_gripper_S(T_S), q0=q_seed, base=base_T)
+     wps[name] = (q, pe, re)
+     q_seed = q
++probe_info = []
++if FIX:                                                      # 탐침 웨이포인트: 지그 축(모델 O.y = −P.y) 으로 첫 파지 기준 이동. 명목(지그) 자세만 사용
++    T_SP_probe = plate_in_S(pcf["size_m"], insert, {"rx": float(np.radians(probe_theta))})
++    _u = -R_WP0[:, 1]
++    _qs = wps["pre_grasp"][0]
++    for _i, _off in enumerate(args.probe_offsets):
++        _Tg = T_WP0_nom @ np.linalg.inv(T_SP_probe)
++        _Tg[:3, 3] += _u * _off / 1000.0
++        _Tp = _Tg.copy()
++        _Tp[:3, 3] += _Tp[:3, 2] * cfg["ingot_pick"]["approach_back_m"]
++        _ok, _errs = True, []
++        for _nm, _T in ((f"pre{_i}", _Tp), (f"grasp{_i}", _Tg)):
++            _q, _pe, _re = ik_clear(_T, _qs, base_T_pick)
++            wps[_nm] = (_q, _pe, _re)
++            _errs.append(round(_pe * 1000, 2))
++            _ok = _ok and _pe < 3e-3 and _re < np.deg2rad(1.0) and base_clearance(_q, base_T_pick) > 0.03
++            _qs = _q
++        probe_info.append({"probe_id": _i, "offset_mm": _off, "reachable": bool(_ok), "ik_pos_err_mm": _errs})
++    print("[fixture] 탐침 도달성:", [(p_["offset_mm"], p_["reachable"]) for p_ in probe_info], flush=True)
++    if probe_info and probe_info[0]["reachable"]:
++        wps["pre_grasp"] = wps["pre0"]
+ # 용해로 위: 판을 세운 그대로(법선 수평). 긴 변은 접선 방향(y) — 작업반경 1.3 m 안에 들도록 판 중심을
+ # 도가니 중심보다 로봇 쪽으로 drop_offset 만큼, 판 하단은 rim 위 drop_clear 만큼
+ drop_offset, drop_clear = args.drop_offset, 0.15     # 오프라인 IK 확인: offset 0.15–0.30, 액면 위 0.03 m 까지 도달 가능
+@@ -444,6 +504,26 @@
          _ix = [p_[0] for p_ in plan]
          _h = plan[_ix.index("hold")]
          plan[_ix.index("hold")] = (_h[0], _h[1], _h[2], max(_h[3], 0.4), _h[4])
++if FIX:                                                      # 지그 다중 측정 시나리오 (들기/이송/놓기 없음)
++    _op = gcf["max_opening_m"]
++    plan, _prev = [("settle", None, None, 0.5, _op)], None
++    for p_ in probe_info:
++        if not p_["reachable"]:
++            continue
++        i_ = p_["probe_id"]
++        if _prev is not None:
++            plan.append((f"move{i_}", f"pre{_prev}", f"pre{i_}", 1.0 / args.speed, _op))
++        plan += [(f"approach{i_}", f"pre{i_}", f"grasp{i_}", 0.8 / args.speed, _op),
++                 (f"reach{i_}", f"grasp{i_}", f"grasp{i_}", 0.3, _op),
++                 (f"close{i_}", f"grasp{i_}", f"grasp{i_}", 0.8, 0.0),
++                 (f"measure{i_}", f"grasp{i_}", f"grasp{i_}", 0.3, 0.0),
++                 (f"open{i_}", f"grasp{i_}", f"grasp{i_}", 0.5, _op),
++                 (f"retreat{i_}", f"grasp{i_}", f"pre{i_}", 0.6 / args.speed, _op)]
++        _prev = i_
++    fix_meas = []
 +if args.tactile_ai and args.tactile_ai_use != "off" and "release" in [p_[0] for p_ in plan]:
 +    # 놓기 직전 AI 재확인 + (필요하면) 보정 이동. hold 동안 모은 추정으로 판단 → 0.8 s 에 걸쳐 천천히
 +    plan.insert([p_[0] for p_ in plan].index("release"), ("recheck", "over_furnace_prev", "over_furnace", 0.8, 0.0))
  
  
  def base_x(phase, u):
-@@ -560,6 +574,17 @@
+@@ -560,6 +640,17 @@
          st["target_angle"] = gr["release_angle"]
          print(f"[demo] 놓는 순간 목표 대비 (GT 평가): 각도 {st['eval_release_angle_err_deg']:.2f}°, "
                f"위치 {st['eval_release_pos_err_mm']:.1f} mm", flush=True)
@@ -53,7 +142,7 @@
      if args.release_json:
          json.dump(st, open(args.release_json, "w"), indent=2)
      if live:                                                 # 원자적으로 (Newton 쪽이 반쯤 쓴 파일을 읽지 않게)
-@@ -611,6 +636,126 @@
+@@ -611,6 +702,126 @@
                       for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)])
  P_TO_N_ = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float)
  
@@ -180,7 +269,7 @@
  
  def target_R_WP(inplane, tilt):
      """run_angle_sweep.plate_R 과 같은 각도 정의 + 수직축 -90° (긴 변을 접선 방향, 판 법선을 로봇 쪽으로)."""
-@@ -664,6 +809,27 @@
+@@ -664,6 +875,27 @@
              if new:
                  w.writeheader()
              w.writerow(row)
@@ -208,7 +297,7 @@
      if args.pick_only or args.drop_height is None:
          return rep_
      # 놓는 자세: splash 최소 각도부터 차례로, 도달 가능한 첫 번째
-@@ -718,6 +884,11 @@
+@@ -718,6 +950,11 @@
                      json.dump(pr, open(_tmp, "w"), indent=2)
                      os.replace(_tmp, os.path.join(live["dir"], "plan_release.json"))
                  T_SP_used = T_SP_est
@@ -220,7 +309,7 @@
                  print(f"[demo] 놓는 각도: in-plane {inplane:.0f}°, tilt {tilt:.0f}° (sweep 액면 위 튄 질량 {score} kg), "
                        f"판 최저점 액면 위 {h_try:.2f} m, 도가니 중심에서 {off:.2f} m", flush=True)
                  return rep_
-@@ -726,6 +897,55 @@
+@@ -726,6 +963,55 @@
      return rep_
  
  
@@ -276,7 +365,30 @@
  def save_heatmap(dp, dn, rep_):
      import matplotlib
      matplotlib.use("Agg")
-@@ -788,6 +1008,8 @@
+@@ -753,6 +1039,22 @@
+     plt.close(fig)
+ 
+ 
++def fixture_measure(i_):
++    """측정 i: PhysX 핀 + (같은 순간 상대 자세로) 합성 센서 입력, 정답은 평가 전용으로 따로."""
++    dp, dn, sp, sn = pins_now()
++    _, T_SP_gt = gt_grasp_err()
++    G_gt = T_GO(T_SP_gt, sp, sn)
++    recs = {"isaac_pins": TAI.record_from_scene_pins(dp, dn, sp, sn),
++            "scene_ray": TAI.synthetic_contact_unchecked(G_gt, rng=tai["rng"])}
++    off = [p_["offset_mm"] for p_ in probe_info if p_["probe_id"] == i_][0]
++    fix_meas.append({"probe_id": i_, "offset_mm": off, "t_sim": t, "timestamp_unix_s": time.time(), "inputs": recs,
++                     "truth": {"angles_deg": angles_from_R(G_gt[:3, :3]), "projected_grasp_mm": projected_grasp_mm(G_gt, W_),
++                               "pins_p": int((dp > 2e-4).sum()), "pins_n": int((dn > 2e-4).sum())}})
++    print(f"[fixture] 측정 {i_} (offset {off:+.0f} mm): 핀 p{fix_meas[-1]['truth']['pins_p']} n{fix_meas[-1]['truth']['pins_n']}, "
++          f"GT 위치 y {fix_meas[-1]['truth']['projected_grasp_mm'][1]:+.1f} z {fix_meas[-1]['truth']['projected_grasp_mm'][2]:+.1f} mm",
++          flush=True)
++
++
+ rows = []
+ attached = None
+ t = 0.0
+@@ -788,6 +1090,8 @@
  for phase, a, b, dur, opening in plan:
      if (phase == "reorient" or (phase == "transit" and args.pick != "floor")) or (phase == "hold" and args.pick_only):
          grasp_report = grasp_estimate_and_replan()          # 들어 올린 상태의 핀 → 파지 추정 → 놓는 자세 다시 계산
@@ -285,16 +397,64 @@
      n = int(round(dur / DT))
      qa = wps[a][0] if a else q_init
      qb = wps[b][0] if b else q_init
-@@ -822,6 +1044,8 @@
+@@ -822,6 +1126,10 @@
              attached = t
          if live and k % 24 == 0:
              write_pins(phase)
 +        if TAI is not None and phase in GRASPED and k % 24 == 12:   # 0.1 s 마다 (파지 중, 놓기 전)
 +            tactile_frame(phase)
++        if FIX and phase.startswith("measure") and k == n - 1:
++            fixture_measure(int(phase[len("measure"):]))
          if k % 6 == 0:
              q = robot.get_joint_positions()
              pos, quat = plate.get_world_pose()
-@@ -883,7 +1107,27 @@
+@@ -855,6 +1163,45 @@
+           f"pins_n={sum(rows[-1][f'pin_n{i:02d}'] > 5e-4 for i in range(25))} "
+           f"rel_S=({rows[-1]['gt_plate_in_S_x']*1000:.1f},{rows[-1]['gt_plate_in_S_y']*1000:.1f},{rows[-1]['gt_plate_in_S_z']*1000:.1f})mm", flush=True)
+ 
++if FIX:                                                      # 지그 다중 측정 결과: AI 입력 시퀀스(1/3/7) 와 평가 전용 정답을 따로
++    fdir = os.path.join(out, "fixture_probe")
++    os.makedirs(fdir, exist_ok=True)
++    order = [p_["probe_id"] for p_ in probe_info]
++    done = {m["probe_id"]: m for m in fix_meas}
++    seq_written = {}
++    for src in ("scene_ray", "isaac_pins"):
++        for n_ in (1, 3, 7):
++            ids = order[:n_]
++            if len(ids) < n_ or any(i_ not in done for i_ in ids):
++                seq_written[f"{src}_n{n_}"] = "not formed: probe unreachable/not measured"
++                continue
++            seq = {"motion_basis": "fixture_known_plate_y", "object_fixed": True, "orientation_held_fixed": True,
++                   "input_source": src, "run_id": tai["run_id"],
++                   "displacement_source": "commanded fixture-axis offsets (robot plan), not object ground truth",
++                   "frames": [{"probe_id": i_, "delta_plate_yz_mm": [float(done[i_]["offset_mm"]), 0.0],
++                               "measurement_id": f"{tai['run_id']}/probe{i_}", "t_sim": done[i_]["t_sim"],
++                               "contact": done[i_]["inputs"][src]} for i_ in ids]}
++            json.dump(seq, open(os.path.join(fdir, f"sequence_{src}_n{n_}.json"), "w"), indent=1, default=float)
++            seq_written[f"{src}_n{n_}"] = "written"
++    p0 = done.get(order[0], {}).get("truth", {}).get("projected_grasp_mm") if order else None
++    json.dump({"run_id": tai["run_id"], "seed": args.seed, "place_gt": place, "gripper_inplane_deg_gt": probe_theta,
++               "first_probe_truth": done.get(order[0], {}).get("truth") if order else None,
++               "probes": [{**p_, **({"truth": done[p_["probe_id"]]["truth"],
++                                     "achieved_delta_yz_mm_gt": (np.subtract(done[p_["probe_id"]]["truth"]["projected_grasp_mm"], p0)[1:].tolist()
++                                                                 if p0 else None)} if p_["probe_id"] in done else {})}
++                          for p_ in probe_info],
++               "sequences": seq_written,
++               "note": "evaluation only — never passed to estimators. Probe motion uses the nominal fixture frame only."},
++              open(os.path.join(fdir, "truth_evaluation_only.json"), "w"), indent=1, default=float)
++    with open(os.path.join(out, "log.csv"), "w", newline="") as f:
++        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
++        w.writeheader(); w.writerows(rows)
++    print(f"[fixture] 저장: {fdir} {seq_written}", flush=True)
++    if args.keep_open and not args.headless:
++        while app.is_running():
++            app.update()
++    app.close()
++    sys.exit(0)
+ est_info = grasp_report if "grasp_report" in globals() else None
+ with open(os.path.join(out, "log.csv"), "w", newline="") as f:
+     w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+@@ -883,7 +1230,27 @@
                                  "n": int(sum(at("hold")[-1][f"pin_n{i:02d}"] > 5e-4 for i in range(25)))},
         "grasp": est_info, "place_gt": place, "seed": args.seed,
         "note": "pin displacement = prismatic joint position (simulation ground truth). gt_* columns for evaluation only"}
