@@ -1,0 +1,257 @@
+--- a/isaac/furnace/run_tactile_panel.py (91745c3)
++++ b/isaac/furnace/run_tactile_panel.py
+@@ -45,6 +45,9 @@
+ import matplotlib.patches  # noqa: E402
+ import yaml  # noqa: E402
+ 
++sys.path.insert(0, os.path.join(HERE, "sim"))
++from tactile_ai_link import footprint_angle_in_plate_deg  # noqa: E402
++
+ plt.rcParams.update({"font.family": ["Noto Sans CJK KR", "DejaVu Sans"], "axes.unicode_minus": False, "toolbar": "None"})
+ D = os.path.abspath(args.live_dir)
+ BG, FG, DIM, ACC = "#0b0b0e", "#f4f4f5", "#a1a1aa", "#f97316"
+@@ -159,34 +162,31 @@
+ pin_info = T(0.83, 0.84, "", fontsize=10.5, color=FG)
+ pin_info2 = T(0.83, 0.80, "", fontsize=8.5, color=DIM)
+ 
+-# 카드 2: 인곳 파지 위치·자세
++# 카드 2: 인곳 파지 위치·자세 — 위에서 본 인곳 위에 그리퍼가 잡은 자리(핀 배열 사각형)를 그린다
+ card(0.02, 0.36, 0.96, 0.305, "인곳 파지 위치·자세")
+-axP = fig.add_axes([0.06, 0.39, 0.46, 0.225]); style(axP)
+-axP.set_xlabel("긴 변 방향 y (mm)", color=DIM, fontsize=8); axP.set_ylabel("안쪽 z (mm)", color=DIM, fontsize=8)
+-plate_patch = Rectangle((-148.5, 0), 297, 105, fc="#26262c", ec="#a1a1aa", lw=1.2)
+-axP.add_patch(plate_patch)
+-axP.plot([-148.5, 148.5], [0, 0], color=ACC, lw=3.5, solid_capstyle="butt")
+-edge_lbl = axP.text(146, 2, "잡는 긴 변", color=ACC, fontsize=8, ha="right", va="bottom")
+-top_lbl = axP.text(-146, 0, "", color=DIM, fontsize=7, ha="left", va="top")
+-# 판 전체 미리보기 (297 × 105 mm, 잡는 변 = 아래 주황)
+-axT = fig.add_axes([0.40, 0.618, 0.11, 0.04]); axT.axis("off"); axT.set_aspect("equal")
+-T(0.385, 0.638, "판 전체", fontsize=7.5, color=DIM, ha="right")
+-axT.add_patch(Rectangle((-148.5, 0), 297, 105, fc="#26262c", ec="#a1a1aa", lw=0.8))
+-axT.plot([-148.5, 148.5], [0, 0], color=ACC, lw=2)
+-axT.set_xlim(-175, 175); axT.set_ylim(-30, 112)
+-zoom_box = Rectangle((-160, -20), 320, 65, fc="none", ec=DIM, lw=0.6, ls="--")
+-axT.add_patch(zoom_box)
+-gt_t, = axT.plot([], [], "o", mfc="none", mec=GT_C, mew=1.2, ms=5)
+-ai_t, = axT.plot([], [], "s", color=AI_C, ms=4)
+-gt_pt, = axP.plot([], [], "o", mfc="none", mec=GT_C, mew=2.2, ms=11, label="시뮬 정답(평가)")
+-ai_pt, = axP.plot([], [], "s", color=AI_C, ms=8, label="AI")
+-geo_pt, = axP.plot([], [], "D", color=GEO_C, ms=8, label="기하")
+-axP.legend(loc="upper left", fontsize=7, facecolor=CARD, edgecolor=EDGE, labelcolor=FG, ncol=3)
+-pos_center = axP.text(0, 22, "", color=WARN, fontsize=13, weight="bold", ha="center", va="center")
+-gt_out = axP.text(0, 0, "", color=GT_C, fontsize=8, ha="left", va="center")
++from matplotlib.lines import Line2D  # noqa: E402
++FOOT = 57.0                                                   # 핀 배열 바깥 크기 48 mm + 핀 9 mm
++XL, YL = (-185, 185), (-55, 125)
++axP = fig.add_axes([0.035, 0.39, 0.50, 0.235]); axP.axis("off"); axP.set_aspect("equal")
++axP.set_xlim(*XL); axP.set_ylim(*YL)
++axP.add_patch(Rectangle((-148.5, 0), 297, 105, fc="#5b5b66", ec="#d4d4d8", lw=1.2))
++axP.text(0, 88, "인곳 297 × 105 mm (위에서 본 모습)", color="#f4f4f5", fontsize=8.5, ha="center", va="center")
++axP.plot([-148.5, 148.5], [0, 0], color=ACC, lw=4, solid_capstyle="butt")
++axP.text(-150, -6, "▲ 그리퍼가 잡는 긴 변", color=ACC, fontsize=8, ha="left", va="top")
++pos_center = axP.text(0, 55, "", color=WARN, fontsize=13, weight="bold", ha="center", va="center")
++axP.legend(handles=[Rectangle((0, 0), 1, 1, fc=AI_C, alpha=0.45, ec=AI_C, lw=1.5),
++                    Rectangle((0, 0), 1, 1, fc="none", ec=GT_C, lw=1.8, ls="--")],
++           labels=["AI 추정 핀 배열 영역 (접촉 면적 아님)", "시뮬레이션 정답 핀 배열 영역 (평가용)"], loc="lower right", fontsize=7.5,
++           facecolor=CARD, edgecolor=EDGE, labelcolor=FG, ncol=1, bbox_to_anchor=(1.0, -0.02))
+ pos_art = []
+ 
+ 
++def footprint(cy, cz, angles, **kw):
++    """핀 배열 영역 (판 위). 회전각 = R_GO 역변환으로 구한 그리퍼 핀 열의 판 기준 방향 (≈ −ψ, tests/test_tactile_contact.py)."""
++    a = footprint_angle_in_plate_deg(rotation([angles[k] for k in KEYS]))
++    return Rectangle((cy - FOOT / 2, cz - FOOT / 2), FOOT, FOOT, angle=a, rotation_point="center", **kw)
++
++
+ def big(x, y, label):
+     T(x, y + 0.024, label, fontsize=9, color=DIM)
+     v = T(x, y - 0.004, "--", fontsize=20, weight="bold")
+@@ -194,11 +194,10 @@
+     return v, sub
+ 
+ 
+-psi_v, psi_sub = big(0.56, 0.585, "파지 면내각 ψ")
++psi_v, psi_sub = big(0.56, 0.585, "잡은 각도 ψ (판 면 안에서 돌아간 각)")
+ ax_psi = fig.add_axes([0.88, 0.55, 0.07, 0.07]); ax_psi.set_aspect("equal"); ax_psi.axis("off")
+-y_v, y_sub = big(0.56, 0.495, "파지 위치 y (긴 변)")
+-z_v, z_sub = big(0.76, 0.495, "파지 위치 z (안쪽)")
+-geo_line = T(0.56, 0.41, "", fontsize=9, color=GEO_C)
++y_v, y_sub = big(0.56, 0.465, "긴 변 방향 위치 y")
++z_v, z_sub = big(0.76, 0.465, "가장자리에서 깊이 z")
+ pos_note = chip(0.97, 0.647, "", "#38bdf8", ha="right", fs=8)
+ 
+ # 카드 3: 투입 계획
+@@ -404,7 +403,25 @@
+     else:
+         stale.set_visible(False)
+     ok = pr["status"] == "estimate"
+-    badge.set_text(" 추정 " if ok else " 보류 "); badge.get_bbox_patch().set_facecolor("#22c55e" if ok else WARN)
++    cs = s.get("contact") or ({"jaw_state": "open", "contact_state": "none"} if s.get("grasped") is False else {})
++    jaw, cst = cs.get("jaw_state"), cs.get("contact_state")
++    holding = (cst in (None, "both")) and not cs.get("weak_contact") and jaw != "open"   # 이전 기록(contact 없음)은 잡은 것으로
++    if jaw == "open" and cst == "none":
++        state_txt = "그리퍼 열림"
++    elif jaw == "open":
++        state_txt = "턱 열림 · 접촉 일부"
++    elif cst == "none":
++        state_txt = "접촉 없음 (턱 닫힘)"
++    elif cst == "one_side":
++        state_txt = "한쪽 접촉"
++    elif cs.get("weak_contact"):
++        state_txt = "약한 접촉"
++    else:
++        state_txt = None
++    if state_txt:
++        badge.set_text(f" {state_txt} "); badge.get_bbox_patch().set_facecolor("#a1a1aa")
++    else:
++        badge.set_text(" 추정 " if ok else " 보류 "); badge.get_bbox_patch().set_facecolor("#22c55e" if ok else WARN)
+     # 카드 1: 핀
+     shown = src
+     if "left_depth_mm" not in rec:
+@@ -427,78 +444,78 @@
+             zero_dots[j].set_offsets(np.c_[zy, zz] if zy else np.zeros((0, 2)))
+         dep = (np.array(rec["left_depth_mm"]) + np.array(rec["right_depth_mm"])) / 2
+         pin_info.set_text(f"눌린 핀 {int((dep > 0.6).sum())} / 25")
+-        pin_info2.set_text(f"간격 {rec['gap_mm']:.1f} mm" + ("" if shown == src else "\nPhysX 핀 표시\n(합성 입력 범위 밖)"))
++        src_txt = ("합성 센서 입력" if shown == src and src == "scene_ray" else
++                   "PhysX 측정값" + (f"\n(합성 입력 보류:\n {short_reason([s['inputs'][src].get('synthetic_withheld') or s['inputs'][src].get('adapter_rejected') or ''])})"
++                                     if shown != src else ""))
++        jaw_txt = (f"턱 {'열림' if jaw == 'open' else '닫힘'} · 핀 끝 간격 {cs['free_gap_mm']:.1f} mm" if cs.get("free_gap_mm") is not None
++                   else f"간격 {rec['gap_mm']:.1f} mm")
++        pin_info2.set_text(f"표시: {src_txt}\n{jaw_txt}")
+     pos_note.set_text(s.get("position_note") or ""); pos_note.set_visible(bool(s.get("position_note")))
+-    # 카드 2: 위치 그림
++    # 카드 2: 그림 (추정 핀 배열 영역)
++    grasped = holding
+     gp = gt.get("projected_grasp_mm")
+     pe = pp.get("position_mm") or {}
+     y, z = pe.get("along_edge_y"), pe.get("inward_z")
+     hw = pp.get("interval_halfwidth_mm") or {}
+-    xs, zs = [-160, 160], [-20, 45]
+-    if gp:
+-        gt_pt.set_data([gp[1]], [gp[2]])
+-        xs += [gp[1]]; zs += [gp[2]]
+-        out = abs(gp[1]) > 149.5 or gp[2] < -1.0 or gp[2] > 106
+-        gt_out.set_text(f"  판 밖 (z {gp[2]:.1f})" if out else ""); gt_out.set_position((gp[1], gp[2]))
+-    axP.set_xlim(min(xs) - 15, max(xs) + 15); axP.set_ylim(min(zs) - 6, max(zs) + 12)
+-    top_lbl.set_text(f"↑ 판은 z = 105 mm 까지"); top_lbl.set_position((-146, max(zs) + 10))
+-    zoom_box.set_bounds(min(xs) - 15, min(zs) - 6, max(xs) - min(xs) + 30, max(zs) - min(zs) + 18)
+-    gt_t.set_data([gp[1]], [gp[2]]) if gp else gt_t.set_data([], [])
+-    if y is not None and z is not None:
+-        ai_pt.set_data([y], [z]); ai_t.set_data([y], [z]); pos_center.set_text("")
++    est, itv = pr.get("angles_deg") or {}, pr.get("interval_halfwidth_deg") or {}
++    gpsi = gt["angles_deg"][KEYS[0]]
++    apsi = est.get(KEYS[0]) if ok else None
++    axP.set_xlim(*XL); axP.set_ylim(*YL)
++    if not grasped:
++        pos_center.set_text({"그리퍼 열림": "파지 없음 (그리퍼 열림)"}.get(state_txt, f"{state_txt} — 위치 추정 안 함"))
+     else:
+-        ai_pt.set_data([], []); ai_t.set_data([], [])
+-        if z is not None:
+-            hz = hw.get("inward_z", 0)
+-            pos_art.append(axP.add_patch(Rectangle((-148.5, z - hz), 297, 2 * hz, fc=AI_C, alpha=0.35, ec=AI_C, lw=1)))
+-            pos_art.append(axP.text(0, z + hz + 1, "AI: z 만 확정 → y 방향 띠", color=AI_C, fontsize=8, ha="center", va="bottom"))
+-            pos_center.set_text("")
++        pos_center.set_text("")
++        if gp:                                               # 정답 (평가용): 점선 사각형. 판 밖이어도 보이게 범위를 넓힌다
++            pos_art.append(axP.add_patch(footprint(gp[1], gp[2], gt["angles_deg"], fc="none", ec=GT_C, lw=1.8, ls="--", zorder=5)))
++            axP.set_xlim(min(XL[0], gp[1] - 40), max(XL[1], gp[1] + 40)); axP.set_ylim(min(YL[0], gp[2] - 40), max(YL[1], gp[2] + 40))
++        if y is not None and z is not None and ok:           # AI: 두 좌표 + 각도 확정 → 회전한 핀 배열 영역
++            pos_art.append(axP.add_patch(footprint(y, z, est, fc=AI_C, alpha=0.45, ec=AI_C, lw=2, zorder=6)))
++        elif y is not None and z is not None:                # 위치만 확정, 각도 보류 → 방향 없이 원 (임의 각도로 그리지 않음)
++            pos_art.extend(axP.plot([y], [z], "o", ms=16, mfc=AI_C, mec=AI_C, alpha=0.6, zorder=6))
++            pos_art.append(axP.text(y, z + 14, "각도 보류", color=AI_C, fontsize=8, ha="center", va="bottom", zorder=7))
++        elif z is not None:                                  # 깊이만 확정 → 긴 변 전체에 띠 (어디쯤인지 모름)
++            pos_art.append(axP.add_patch(Rectangle((-148.5, z - FOOT / 2), 297, FOOT, fc=AI_C, alpha=0.22, ec=AI_C,
++                                                   lw=1.2, ls=":", zorder=4)))
++            pos_art.append(axP.text(0, z + FOOT / 2 + 3, "AI: 깊이는 확정, 긴 변 방향 위치는 모름", color=AI_C, fontsize=8,
++                                    ha="center", va="bottom", zorder=7))
+         elif y is not None:
+-            hy = hw.get("along_edge_y", 0)
+-            pos_art.append(axP.add_patch(Rectangle((y - hy, 0), 2 * hy, 105, fc=AI_C, alpha=0.35, ec=AI_C, lw=1)))
+-            pos_center.set_text("")
++            pos_art.append(axP.add_patch(Rectangle((y - FOOT / 2, -30), FOOT, 135, fc=AI_C, alpha=0.22, ec=AI_C, lw=1.2, ls=":")))
+         else:
+-            pos_center.set_text("위치 미확정")
++            pos_center.set_text("AI: 위치 미확정")
+     # 카드 2: 숫자
+-    est, itv = pr.get("angles_deg") or {}, pr.get("interval_halfwidth_deg") or {}
+-    if ok:
+-        setv(psi_v, f"{est[KEYS[0]]:+.1f}°")
+-        psi_sub.set_text(f"±{itv.get(KEYS[0], 0):.1f}°   정답 {gt['angles_deg'][KEYS[0]]:+.1f}°")
+-        draw_psi(est[KEYS[0]])
+-    else:
+-        setv(psi_v, "보류", WARN); psi_sub.set_text(f"{short_reason(pr.get('reasons'))}   정답 {gt['angles_deg'][KEYS[0]]:+.1f}°")
++    if not grasped:
++        for vv, ss in ((psi_v, psi_sub), (y_v, y_sub), (z_v, z_sub)):
++            setv(vv, "--", DIM); ss.set_text("파지 없음")
+         draw_psi(None)
+-    psi_sub.set_color(DIM)
+-    if pp.get("status") in (None, "not_implemented"):
+-        setv(y_v, "--", DIM); setv(z_v, "--", DIM); y_sub.set_text("위치 모델 없음"); z_sub.set_text("")
+     else:
+-        for vv, ss, val, key, gi in ((y_v, y_sub, y, "along_edge_y", 1), (z_v, z_sub, z, "inward_z", 2)):
+-            g_ = f"정답 {gp[gi]:+.1f}" if gp else ""
+-            if val is None:
+-                setv(vv, "보류", WARN); ss.set_text(f"{short_reason(pp.get('reasons'), key)}   {g_}")
+-            else:
+-                setv(vv, f"{val:+.1f} mm"); ss.set_text(f"±{hw.get(key, 0):.1f}   {g_}")
+-    # 기하 (관찰 전용; 현재 프레임 결과만 표시)
++        if ok:
++            setv(psi_v, f"{apsi:+.1f}°")
++            psi_sub.set_text(f"±{itv.get(KEYS[0], 0):.1f}°   정답 {gpsi:+.1f}°")
++            draw_psi(apsi)
++        else:
++            setv(psi_v, "보류", WARN); psi_sub.set_text(f"{short_reason(pr.get('reasons'))}   정답 {gpsi:+.1f}°")
++            draw_psi(None)
++        if pp.get("status") in (None, "not_implemented"):
++            setv(y_v, "--", DIM); setv(z_v, "--", DIM); y_sub.set_text("위치 모델 없음"); z_sub.set_text("")
++        else:
++            for vv, ss, val, key, gi in ((y_v, y_sub, y, "along_edge_y", 1), (z_v, z_sub, z, "inward_z", 2)):
++                g_ = f"정답 {gp[gi]:+.1f}" if gp else ""
++                if val is None:
++                    setv(vv, "보류", WARN); ss.set_text(f"{short_reason(pp.get('reasons'), key)}   {g_}")
++                else:
++                    setv(vv, f"{val:+.1f} mm"); ss.set_text(f"±{hw.get(key, 0):.1f}   {g_}")
++    psi_sub.set_color(DIM)
++    # 기하 추정기(aaa369b, 비교용) 결과는 상세 보기에만
+     gs = rjson(os.path.join(D, "geometry_state.json"))
+-    geo_pt.set_data([], [])
++    geo_txt = "기하 추정기(비교용): 결과 없음"
+     if gs and gs.get("run_id") == s["run_id"]:
+         g = (((gs.get("results") or {}).get(src) or {}).get("result")) or {}
+         lag = s["frame_id"] - gs["frame_id"]
+-        if lag:
+-            geo_line.set_text(f"기하: 이전 프레임 결과 ({lag} 전) — 표시 안 함"); geo_line.set_color(DIM)
+-        else:
+-            ga, gpos = g.get("angles_deg"), g.get("position_mm") or {}
+-            gy, gz = gpos.get("along_edge_y"), gpos.get("inward_z")
+-            r_ = short_reason(g.get("reasons"))
+-            geo_line.set_text(f"기하: ψ {('%+.1f°' % ga[KEYS[0]]) if ga else '보류'} · y {('%+.1f' % gy) if gy is not None else '보류'}"
+-                              f" · z {('%+.1f mm' % gz) if gz is not None else '보류'}" + (f"  ({r_})" if r_ else ""))
+-            geo_line.set_color(GEO_C)
+-            if gy is not None and gz is not None:
+-                geo_pt.set_data([gy], [gz])
+-            elif gz is not None:
+-                pos_art.extend(axP.plot([-148.5, 148.5], [gz, gz], color=GEO_C, lw=2, ls=":"))
+-    else:
+-        geo_line.set_text("기하: 결과 없음"); geo_line.set_color(DIM)
++        ga, gpos = g.get("angles_deg"), g.get("position_mm") or {}
++        geo_txt = ("기하 추정기(비교용): 이전 프레임 결과" if lag else
++                   f"기하 추정기(비교용): ψ {('%+.1f' % ga[KEYS[0]]) if ga else '보류'} · y "
++                   f"{('%+.1f' % gpos['along_edge_y']) if gpos.get('along_edge_y') is not None else '보류'} · z "
++                   f"{('%+.1f' % gpos['inward_z']) if gpos.get('inward_z') is not None else '보류'} ({short_reason(g.get('reasons'))})")
+     # 카드 3/4
+     rel, plan = s.get("release") or {}, s.get("plan") or {}
+     cmd = rel.get("target_alpha_deg") or plan.get("target_alpha_deg")
+@@ -535,6 +552,10 @@
+         f"angle reasons: {', '.join(pr.get('reasons', [])) or '-'}"[:110],
+         f"position reasons: {', '.join(pp.get('reasons', [])) or '-'}"[:110],
+         f"angle scope: {pr.get('angle_scope', '-')}"[:110],
++        (f"contact: jaw {cs.get('jaw_state')} · {cs.get('contact_state')} · weak {cs.get('weak_contact')} · pressed p{cs.get('pressed_p')} "
++         f"n{cs.get('pressed_n')} · free gap {cs.get('free_gap_mm')} mm · synthetic_valid {cs.get('synthetic_valid')}") if cs else "contact: (이전 기록)",
++        "핀 카드의 0 깊이 = " + ("합성 센서 출력 0 (모델 계산값)" if shown == "scene_ray" else "PhysX 측정된 0 (핀 관절 변위)"),
++        geo_txt[:110],
+         f"live dir: {os.path.relpath(D, ROOT)}",
+         "ψ: R_GO = Ry(β)Rz(γ)Rx(ψ) 의 면내각 (모델 G 좌표)",
+         "α: 판 평면과 수면 사이 각 (0° 눕힘, 90° 수직)",

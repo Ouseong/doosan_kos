@@ -1,0 +1,16 @@
+--- a/isaac/furnace/sim/tactile_ai_link.py (cebd4a2)
++++ b/isaac/furnace/sim/tactile_ai_link.py
+@@ -266,6 +266,13 @@
+             "synthetic_valid": reason is None, "synthetic_withheld_reason": reason}
+ 
+ 
++def footprint_angle_in_plate_deg(R_GO):
++    """판(O) 위에 그리퍼 핀 배열 영역을 그릴 때의 회전각 [deg]. 그리퍼 핀 열 축 G.y 를 판 좌표로 옮긴 방향
++    (R_GO 의 역변환 R_GO^T · e_y) 의 (O.y, O.z) 평면 각. ψ 는 '그리퍼 기준 판' 회전이므로 판 기준으로는 부호가 반대 (≈ −ψ)."""
++    v = np.asarray(R_GO, float).T @ np.array([0.0, 1.0, 0.0])
++    return float(np.degrees(np.arctan2(v[2], v[1])))
++
++
+ def recheck_decision(latest, history, now_unix, max_age_s=1.0, window_s=0.5, min_frames=2):
+     """놓기 직전 재확인 판단 (순수 함수, 테스트 대상). 로봇 동작은 하지 않고 '보정에 쓸 각도' 또는 None 과 이유를 돌려준다.
+ 
