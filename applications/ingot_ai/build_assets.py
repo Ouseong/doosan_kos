@@ -53,5 +53,7 @@ def main():
     ax.set_title('All-frame error and abstention must be read together',fontsize=17,pad=15)
     fig.text(.5,.05,'Known near-end grasp; simulated sensor only. No real-gripper accuracy or splash claim.',ha='center',fontsize=11)
     fig.tight_layout();fig.savefig(ROOT/'metrics_table.png',dpi=180);fig.savefig(ROOT/'metrics_table.svg');plt.close(fig)
+    for path in ROOT.glob('*.svg'):
+        path.write_text('\n'.join(line.rstrip() for line in path.read_text().splitlines()).rstrip()+'\n')
 
 if __name__=='__main__':main()
