@@ -1,0 +1,25 @@
+{
+  "status": "estimate",
+  "angles_deg": {
+    "in_plane_psi_deg": 10.997057666622052,
+    "tilt_beta_deg": -2.6462754362255843,
+    "tilt_gamma_deg": -7.228661168884557
+  },
+  "candidate_angles_deg": {
+    "in_plane_psi_deg": 10.997057666622052,
+    "tilt_beta_deg": -2.6462754362255843,
+    "tilt_gamma_deg": -7.228661168884557
+  },
+  "interval_halfwidth_deg": {
+    "in_plane_psi_deg": 8.33029944458208,
+    "tilt_beta_deg": 4.388922621652208,
+    "tilt_gamma_deg": 1.5851704166134482
+  },
+  "reasons": [],
+  "contact_count": 14,
+  "model_version": "ingot-server_long_edge-v1",
+  "synthetic_only": true,
+  "real_world_validated": false,
+  "robot_command_issued": false,
+  "interval_note": "Marginal 90% split-conformal interval under the synthetic calibration distribution only"
+}

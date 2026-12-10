@@ -1,0 +1,7 @@
+{
+  "applications/ingot_ai/sensor.py": "fd269e4320d3a9849c6e488cec87a2a50f0b013e07b82e27b61e2d24071aab43",
+  "applications/ingot_ai/train.py": "6d9fae15686e3729f7d4c6543233b5b4f6627a3a34b1bffbfe99e4c451be478e",
+  "applications/ingot_ai/model.py": "b5a13a050c957f26bebae8e2c1eda7cd886b642dc0ebc6cf2d92c1a4b0e1120e",
+  "applications/ingot_ai/profiles/server_long_edge/models/angle_forest.npz": "7098e4e70f24f54a225f11f6fc1849240dd948189c7cd18d57106563e7bae49e",
+  "applications/ingot_ai/profiles/server_long_edge/results/metrics.json": "cbb1d165e37ee32fd00f17d9eebacf598eec5b3abccadd3d874b48272b388c0c"
+}

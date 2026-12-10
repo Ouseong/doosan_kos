@@ -78,3 +78,35 @@ docker exec -it doosan_kos /isaac-sim/python.sh /tmp/ingot_ai/run.py synthetic \
 모든 핀이 판 내부에 닿으면 면내 방향은 구별할 수 없다. 임의 6D 자세·임의 파지·물체 식별·전체 3D 복원 모델이 아니다. 출력 구간은 합성 보정 분포에서 각 축별 90% split-conformal 구간이며 실제 환경의 보장값이나 3축 동시 90% 보장이 아니다.
 
 현재 모델이 추정한 각도로 로봇 목표를 자동 변경하지 않는다. 먼저 서버에서 ground truth 상대각과 비교하고, 이후 실측 각도 오차 및 파지 안정성을 확인해야 한다. 로컬 테스트 통과와 실제 Isaac 실행 성공은 구분한다.
+
+## Server Furnace profile (2026-12-10)
+
+The running server overlay uses 297 × 105 × 10 mm, grasped near the middle of
+its long edge. Use `--profile server_long_edge` for all three CLI modes.
+Original A4 weights/results are preserved; the new weights/results live under
+`profiles/server_long_edge/`. A mismatched contact profile is rejected.
+
+```bash
+python run.py predict profiles/server_long_edge/results/example_contact.json --profile server_long_edge
+python run.py watch --profile server_long_edge --input /tmp/server_contact.json --output /tmp/server_prediction.json
+# In another terminal; synthetic interface check, not live Isaac measurements:
+python run.py synthetic --profile server_long_edge --output /tmp/server_contact.json --angles 30 3 -2 --seconds 30
+```
+
+Adapter: `write_contact_from_plate_transform(..., profile='server_long_edge')`.
+Object-frame axes are x=10 mm thickness, y=297 mm along the long edge,
+z=105 mm inward from that edge. The supplied transform is the plate CENTER;
+the adapter subtracts half the inward dimension to obtain the near-edge frame.
+Scene prim axes must be explicitly mapped; the actual Furnace source has not
+been supplied yet, so this adapter is NOT attached to the running scene.
+The near-edge offsets remain x ±0.4, y ±30, z ±8 mm; angles remain
+psi ±75, beta/gamma ±10 deg. This is not arbitrary-pose identification.
+The demo reference gap is 27 mm (training 24–30 mm), defined using 12.5 mm
+pin extension on each side. It is NOT a motor command or a calibrated hardware gap.
+
+Held-out synthetic (2,000 samples): all-frame MAE 3.225 / 1.322 / 1.210 deg;
+88.25% accepted. Noise-shift test: 4.085 / 1.510 / 1.517 deg; 51.75% accepted.
+No real-world or Isaac end-to-end validation is claimed. Fluid coefficients,
+robot trajectory and existing server files are unchanged.
+For the optional original bridge observer, `--tactile-ai-model` accepts this
+profile's model path. Do not replace the server's locally modified bridge.

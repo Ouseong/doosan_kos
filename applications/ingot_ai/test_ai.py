@@ -43,6 +43,20 @@ class Tests(unittest.TestCase):
             t[:3,3]+=[0,0,300]
             with self.assertRaises(ValueError):write_contact_from_plate_transform(t,18.,path)
 
+    def test_server_profile_and_mismatched_model(self):
+        model=AngleModel(Path(__file__).resolve().parent/'profiles/server_long_edge/models/angle_forest.npz')
+        d=observe([0,0,0],[[0,-8]],27.,profile='server_long_edge')[0]
+        np.testing.assert_allclose(d[10:25],4.)
+        with tempfile.TemporaryDirectory() as td:
+            t=np.eye(4);t[:3,:3]=rotation([30,3,-2]);t[:3,3]=t[:3,2]*105/2
+            path=Path(td)/'contact.json'
+            write_contact_from_plate_transform(t,27.,path,profile='server_long_edge')
+            record=json.loads(path.read_text())
+            self.assertEqual(model.estimate(record)['status'],'estimate')
+            with self.assertRaises(ValueError):self.model.estimate(record)
+            record['profile']='a4'
+            with self.assertRaises(ValueError):model.estimate(record)
+
     def test_observer_fail_closed_and_recover(self):
         with tempfile.TemporaryDirectory() as td,contextlib.redirect_stdout(io.StringIO()):
             input=Path(td)/'contact.json';output=Path(td)/'prediction.json';observer=AngleObserver(input,output)

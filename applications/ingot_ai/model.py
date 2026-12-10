@@ -25,6 +25,7 @@ class AngleModel:
         return preds.mean(0),preds.std(0)
 
     def estimate(self,record):
+        if record.get('profile','a4')!=self.meta.get('profile','a4'):raise ValueError('Contact profile does not match model geometry')
         if record.get('pin_order')!='z_ascending_y_ascending':raise ValueError('Explicit physical pin_order is required')
         if record.get('gap_definition')!='reference_jaw_gap_mm_extension_12.5':raise ValueError('Gap definition/calibration does not match this model')
         left=np.asarray(record['left_depth_mm'],float);right=np.asarray(record['right_depth_mm'],float)
@@ -34,7 +35,8 @@ class AngleModel:
         reasons=[];active=(left+right)/2>.6;count=int(active.sum())
         if count<5:reasons.append('insufficient_contact')
         if count>22:reasons.append('edge_not_visible_in_plane_angle_unobservable')
-        if not 14.5<=x[-1]<=21.5:reasons.append('gap_outside_training_range')
+        gap_min,gap_max=self.meta.get('gap_range_mm',[14.5,21.5])
+        if not gap_min<=x[-1]<=gap_max:reasons.append('gap_outside_training_range')
         if np.count_nonzero((left>=12.4)|(right>=12.4))>2:reasons.append('pin_stroke_saturated')
         mean,std=self.predict_batch(x)
         interval=self.data['conformal_scale']*np.maximum(std[0],self.data['std_floor'])
@@ -46,6 +48,6 @@ class AngleModel:
             synthetic_only=True,real_world_validated=False,robot_command_issued=False,
             interval_note='Marginal 90% split-conformal interval under the synthetic calibration distribution only')
 
-def record_from_vector(x):
-    return dict(left_depth_mm=x[:25].tolist(),right_depth_mm=x[25:50].tolist(),gap_mm=float(x[50]),
+def record_from_vector(x,profile="a4"):
+    return dict(profile=profile,left_depth_mm=x[:25].tolist(),right_depth_mm=x[25:50].tolist(),gap_mm=float(x[50]),
                 pin_order='z_ascending_y_ascending',gap_definition='reference_jaw_gap_mm_extension_12.5',source='synthetic')

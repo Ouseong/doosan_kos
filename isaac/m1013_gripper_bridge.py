@@ -34,6 +34,7 @@ parser.add_argument("--real_topic", default="dsr01_real/joint_states")
 parser.add_argument("--headless",   action="store_true")
 parser.add_argument("--tactile-ai-input", default=None,
                     help="Optional calibrated 50-pin JSON stream. Read-only AI; no robot commands.")
+parser.add_argument("--tactile-ai-model", default=None, help="Optional model npz path")
 parser.add_argument("--tactile-ai-output", default="/tmp/ingot_angle_prediction.json")
 parser.add_argument("--robot_usd",   default="/tmp/m1013_v2/m1013_full.usda")
 parser.add_argument("--gripper_dir", default="/kos_workspace/usd/sim_gripper",
@@ -718,7 +719,7 @@ if args.tactile_ai_input:
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                   "applications"))
     from ingot_ai.observer import AngleObserver
-    _tactile_ai = AngleObserver(args.tactile_ai_input, args.tactile_ai_output)
+    _tactile_ai = AngleObserver(args.tactile_ai_input, args.tactile_ai_output, args.tactile_ai_model)
 
 try:
     while app.is_running() and not _stop["flag"]:
