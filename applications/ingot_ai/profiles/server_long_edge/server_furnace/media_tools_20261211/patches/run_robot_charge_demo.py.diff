@@ -1,0 +1,142 @@
+--- a/isaac/furnace/run_robot_charge_demo.py (cebd4a2)
++++ b/isaac/furnace/run_robot_charge_demo.py
+@@ -65,6 +65,11 @@
+                 help="AI 추정을 놓는 자세 계산에 쓰기: off = 관찰만, psi = 면내 각만 AI (기울기·위치는 기존 핀 기하 추정), "
+                      "all = 회전 3 축 AI. 보류/오래된 입력이면 쓰지 않고 기존 경로 유지")
+ ap.add_argument("--run_id", default=None)
++ap.add_argument("--media_dir", default=None,
++                help="발표 매체: 그리퍼를 따라가는 1920x1080 카메라 프레임(media_fps) 과 주요 순간 사진을 이 폴더에 저장 (데스크톱 캡처 아님)")
++ap.add_argument("--media_fps", type=float, default=15.0)
++ap.add_argument("--lighting", choices=("dark_foundry", "debug_bright"), default="dark_foundry",
++                help="debug_bright: 밝은 dome+sun 과 자동 노출 (발표 사진용). 물리에는 영향 없음")
+ ap.add_argument("--place_dz_mm", type=float, default=0.0,
+                 help="검증용: 잉곳·받침목을 두께(수직) 방향으로 이만큼 올린다. 로봇은 명목 위치를 그대로 쓴다 → 한쪽 턱이 먼저 닿는 상황")
+ ap.add_argument("--fixture_probe", action="store_true",
+@@ -421,9 +426,13 @@
+         pin_joints.append(J.GetPrim().GetPath().pathString)
+ 
+ # 핀-핀·핀-jaw 자기 충돌은 끄고 (articulation self-collision off), 판·랙 과만 충돌
+-lighting.apply(stage, cfg, "dark_foundry")
++lighting.apply(stage, cfg, args.lighting)
+ E = cfg["lighting"]["exposure"]
+-lighting.set_fixed_exposure(E["film_iso"], E["shutter_s"], E["f_number"])
++if args.lighting == "dark_foundry":
++    lighting.set_fixed_exposure(E["film_iso"], E["shutter_s"], E["f_number"])
++else:                                                       # 밝은 조명: 자동 노출 (고정 노출은 어두운 장면용)
++    import carb.settings as _cs
++    _cs.get_settings().set("/rtx/post/histogram/enabled", True)
+ 
+ if DRIVE:
+     # 주행: world ─fixed(root_joint)─ rail ─prismatic X(drive_x)─ base_link ─ 팔. 위치 drive 로 x 를 명령한다
+@@ -1093,6 +1102,59 @@
+           flush=True)
+ 
+ 
++media = None
++if args.media_dir:                                           # 발표 매체용 카메라 (뷰포트/데스크톱과 무관한 렌더)
++    from isaacsim.core.utils.viewports import set_camera_view as _scv_media  # noqa: E402
++    from isaacsim.sensors.camera import Camera as _MediaCam  # noqa: E402
++    from PIL import Image as _MImg  # noqa: E402
++    os.makedirs(os.path.join(args.media_dir, "frames"), exist_ok=True)
++    media = {"cams": {}, "every": max(4, int(round(1.0 / (DT * args.media_fps)) // 4 * 4)), "n": 0, "log": []}
++    for _kind in ("chase", "close", "furnace"):               # 시점마다 카메라 하나 (옮겨 찍으면 렌더가 몇 프레임 늦게 바뀜)
++        _mc = _MediaCam(prim_path=f"/World/Cameras/media_{_kind}", resolution=(1920, 1080))
++        _mc.initialize()
++        _mc.set_clipping_range(0.01, 1e4)
++        _mc.set_focal_length(2.4)                              # [cm]
++        media["cams"][_kind] = _mc
++
++
++def _body_T():
++    Tb = np.array(UsdGeom.Xformable(stage.GetPrimAtPath(G + "/Body")).ComputeLocalToWorldTransform(0)).T
++    Tb[:3, :3] /= np.linalg.norm(Tb[:3, :3], axis=0)
++    return Tb
++
++
++def media_view(kind):
++    Tb = _body_T()
++    g = Tb[:3, 3]
++    grip = (Tb @ np.array([0.0, 0.016, -0.128, 1.0]))[:3]   # 핀 배열 중심 (판을 잡는 곳)
++    base = np.array([BASE_X0 + (float(robot.get_joint_positions()[idx_drive]) if DRIVE else 0.0), 0.0, lay["robot_base_z"]])
++    if kind == "close":                                      # 긴 변 방향 옆에서: 위·아래 핀이 판 가장자리를 무는 단면
++        eye, tgt = grip + np.array([0.30, -0.06, 0.07]), grip
++    elif kind == "furnace":
++        eye, tgt = np.array([fx - 0.9, fy + 2.1, rim + 1.25]), np.array([fx - 0.35, fy, rim + 0.25])
++    else:                                                    # chase: 로봇 팔 전체 + 그리퍼 + 인곳
++        tgt = 0.75 * g + 0.25 * base + np.array([0.0, 0.0, -0.10])
++        eye = tgt + np.array([0.70, 2.0, 1.00])
++    _scv_media(eye=eye, target=tgt, camera_prim_path=f"/World/Cameras/media_{kind}")
++
++
++def media_save(path, kind="chase"):
++    rgba = media["cams"][kind].get_rgba()
++    if rgba is not None and rgba.size:
++        _MImg.fromarray(rgba[..., :3].astype(np.uint8)).save(path)
++        return True
++    return False
++
++
++def media_snap(name, kind):
++    """주요 순간 사진: 해당 시점 카메라를 현재 자세로 옮기고 몇 번 렌더한 뒤 저장 (센서 출력이 한두 렌더 늦음)."""
++    media_view(kind)
++    for _ in range(3):
++        world.render()
++    ok_ = media_save(os.path.join(args.media_dir, f"{name}.png"), kind)
++    media["log"].append({"snapshot": name, "view": kind, "t_sim": t, "saved": ok_})
++
++
+ rows = []
+ attached = None
+ t = 0.0
+@@ -1139,6 +1201,8 @@
+         bx = base_x(phase, u)
+         set_targets(qa + (qb - qa) * u, opening, bx)
+         if phase == "release" and k == 0:
++            if media:
++                media_snap("P2_before_release_furnace", "furnace"); media_snap("P2_before_release_chase", "chase")
+             release_state = capture_release()
+             release_t = t
+             if live:                                          # Newton 이 계산을 시작할 때까지 판을 놓은 자리에 멈춘다
+@@ -1168,8 +1232,23 @@
+                              "lin_finite_diff_m_s": ((np.array(_p, float) - _vc_prev[0]) / DT).tolist()}
+                 print("[demo] 속도 단위 확인:", json.dumps({k_: np.round(v_, 4).tolist() if isinstance(v_, list) else v_
+                                                        for k_, v_ in vel_check.items()}), flush=True)
+-        world.step(render=(bool(cams) or not args.headless) and (k % 4 == 0))
++        if media and k % media["every"] == 0:
++            media_view("chase")
++        if media and args.headless and not cams:              # 매체 전용 헤드리스: 영상 프레임 시점에만 렌더 (카메라 3 대라 무거움)
++            world.step(render=(k % media["every"] == 0))
++        else:
++            world.step(render=(bool(cams) or bool(media) or not args.headless) and (k % 4 == 0))
+         t += DT
++        if media and k % media["every"] == 0:
++            if media_save(os.path.join(args.media_dir, "frames", f"f_{media['n']:05d}.png"), "chase"):
++                media["log"].append({"frame": media["n"], "t_sim": round(t, 4), "phase": phase,
++                                     "tactile_frame_id": tai["frame_id"] if tai else None})
++                media["n"] += 1
++        if media and k == n - 1 and phase == "close":
++            media_snap("P1_grasp_closeup", "close"); media_snap("P1_grasp_chase", "chase")
++        if media and FIX and phase.startswith("measure") and k == n - 1:
++            media_snap(f"P3_fixture_probe{phase[len('measure'):]}_closeup", "close")
++            media_snap(f"P3_fixture_probe{phase[len('measure'):]}_chase", "chase")
+         if args.attach_fallback and phase == "close" and k == n - 1 and attached is None:
+             # 대안: 접촉 후 fixed joint 로 판을 그리퍼 몸체에 부착 (결과에 표시)
+             Tb = np.array(UsdGeom.Xformable(stage.GetPrimAtPath(G + "/Body")).ComputeLocalToWorldTransform(0)).T
+@@ -1251,6 +1330,8 @@
+         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+         w.writeheader(); w.writerows(rows)
+     print(f"[fixture] 저장: {fdir} {seq_written}", flush=True)
++    if media:
++        json.dump(media["log"], open(os.path.join(args.media_dir, "media_log.json"), "w"), indent=1)
+     if args.keep_open and not args.headless:
+         while app.is_running():
+             app.update()
+@@ -1306,6 +1387,8 @@
+                          "files": ["tactile_inputs.jsonl (AI inputs, no ground truth)", "tactile_predictions.jsonl",
+                                    "tactile_eval.csv (ground truth vs estimate, evaluation only)"]}
+ json.dump(res, open(os.path.join(out, "result.json"), "w"), indent=2, default=float)
++if media:
++    json.dump(media["log"], open(os.path.join(args.media_dir, "media_log.json"), "w"), indent=1)
+ print(json.dumps(res, indent=2))
+ if args.keep_open and not args.headless:
+     print("[demo] 완료 — 창을 닫으면 종료")

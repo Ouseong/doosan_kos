@@ -1,0 +1,74 @@
+[
+ {
+  "title": "\uc120\ud0dd \ud6c4\ubcf4 (splash \ucd5c\uc18c)",
+  "metrics": {
+   "total_mass": 531.2966578491032,
+   "final_outside_mass": 0.0,
+   "cumulative_escaped_mass": 0.0,
+   "cumulative_escaped_count": 0,
+   "final_penetrated_mass": 0.0,
+   "penetrated_mass_peak": 0.0,
+   "over_rim_mass_peak": 0.0,
+   "max_splash_height": 0.02336202859878539,
+   "p999_splash_height": 0.004490482807159413,
+   "p99_splash_height": -0.004247736930847179,
+   "outside_kinetic_energy_peak": 0.0,
+   "above_surface_mass_peak": 0.012119624996557832,
+   "fluid_kinetic_energy_peak": 1.6941510069508132
+  },
+  "alpha": 70.0,
+  "inplane": 45.0,
+  "h": 0.305,
+  "sweep_row": {
+   "inplane_deg": "45",
+   "tilt_deg": "20",
+   "height_m": "0.305",
+   "offset_m": "0.15",
+   "max_splash_height": "0.02332438826560973",
+   "p999_splash_height": "0.004489052295684803",
+   "p99_splash_height": "-0.0042502403259277455",
+   "above_surface_mass_peak": "0.012119624996557832",
+   "fluid_kinetic_energy_peak": "1.6939126936724582",
+   "over_rim_mass_peak": "0.0",
+   "cumulative_escaped_mass": "0.0",
+   "entry_wall_contact": "False",
+   "wall_s": "23.4"
+  }
+ },
+ {
+  "title": "splash \ucd5c\ub300 \ud6c4\ubcf4 (sweep \uc810\uc218 \uae30\uc900)",
+  "metrics": {
+   "total_mass": 531.2966578491032,
+   "final_outside_mass": 0.0,
+   "cumulative_escaped_mass": 0.0,
+   "cumulative_escaped_count": 0,
+   "final_penetrated_mass": 0.01038824999704957,
+   "penetrated_mass_peak": 0.01038824999704957,
+   "over_rim_mass_peak": 0.0,
+   "max_splash_height": 0.09397356510162352,
+   "p999_splash_height": 0.02524377703666686,
+   "p99_splash_height": -0.005031210184097301,
+   "outside_kinetic_energy_peak": 0.0,
+   "above_surface_mass_peak": 0.6388773748185486,
+   "fluid_kinetic_energy_peak": 1.8989361099011701
+  },
+  "alpha": 90.0,
+  "inplane": 45.0,
+  "h": 0.447,
+  "sweep_row": {
+   "inplane_deg": "45",
+   "tilt_deg": "0",
+   "height_m": "0.447",
+   "offset_m": "0.15",
+   "max_splash_height": "0.08952741622924804",
+   "p999_splash_height": "0.025575745105743397",
+   "p99_splash_height": "-0.0050319552421569935",
+   "above_surface_mass_peak": "0.6475342498160899",
+   "fluid_kinetic_energy_peak": "1.8960722229746532",
+   "over_rim_mass_peak": "0.0",
+   "cumulative_escaped_mass": "0.0",
+   "entry_wall_contact": "False",
+   "wall_s": "23.1"
+  }
+ }
+]

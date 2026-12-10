@@ -1,0 +1,92 @@
+[
+ {
+  "file": "P1_gripper_grasp_closeup.png",
+  "resolution": "1920x1080",
+  "bytes": 809761
+ },
+ {
+  "file": "P1_gripper_grasp_wide.png",
+  "resolution": "1920x1080",
+  "bytes": 1297194
+ },
+ {
+  "file": "P2_before_release_over_furnace.png",
+  "resolution": "1920x1080",
+  "bytes": 1477985
+ },
+ {
+  "file": "P3_fixture_probe1of7.png",
+  "resolution": "1920x1080",
+  "bytes": 1055531
+ },
+ {
+  "file": "P3_fixture_probe7of7.png",
+  "resolution": "1920x1080",
+  "bytes": 1129584
+ },
+ {
+  "file": "P3_fixture_probe7of7_closeup.png",
+  "resolution": "1920x1080",
+  "bytes": 1098946
+ },
+ {
+  "file": "P4_panel_abstain.png",
+  "resolution": "1920x2320",
+  "bytes": 244721
+ },
+ {
+  "file": "P4_panel_normal.png",
+  "resolution": "1920x2320",
+  "bytes": 247146
+ },
+ {
+  "file": "P4_panel_z_only.png",
+  "resolution": "1920x2320",
+  "bytes": 260552
+ },
+ {
+  "file": "P5_angle_candidates.png",
+  "resolution": "2200x924",
+  "bytes": 159606
+ },
+ {
+  "file": "V1_success_seed202.mp4",
+  "codec": "h264",
+  "resolution": "1280x720",
+  "fps": "15/1",
+  "audio_streams": 0,
+  "duration_s": 29.67,
+  "bytes": 1459957,
+  "under_15000000_bytes": true
+ },
+ {
+  "file": "V2_failure_seed206.mp4",
+  "codec": "h264",
+  "resolution": "1280x720",
+  "fps": "15/1",
+  "audio_streams": 0,
+  "duration_s": 22.2,
+  "bytes": 888294,
+  "under_15000000_bytes": true
+ },
+ {
+  "file": "V3_fixture_seed304.mp4",
+  "codec": "h264",
+  "resolution": "1280x720",
+  "fps": "15/1",
+  "audio_streams": 0,
+  "duration_s": 26.73,
+  "bytes": 582114,
+  "under_15000000_bytes": true
+ },
+ {
+  "file": "V4_splash_compare.mp4",
+  "codec": "h264",
+  "resolution": "1280x720",
+  "fps": "25/1",
+  "audio_streams": 0,
+  "duration_s": 5.2,
+  "bytes": 1310262,
+  "under_15000000_bytes": true
+ }
+]

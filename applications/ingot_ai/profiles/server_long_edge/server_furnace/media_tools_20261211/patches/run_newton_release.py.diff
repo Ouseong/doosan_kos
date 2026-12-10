@@ -1,0 +1,12 @@
+--- a/isaac/furnace/run_newton_release.py (91745c3)
++++ b/isaac/furnace/run_newton_release.py
+@@ -57,7 +57,8 @@
+             zc = min(quat_rotate(q, [a * L / 2, b * W / 2, c * T / 2])[2] for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)) + p[2]
+             if zc <= MELT:
+                 entry = {"t": float(sim.t), "alpha_deg": float(np.degrees(np.arccos(min(1.0, abs(quat_rotate(q, [0, 0, 1.0])[2])))))}
+-    out = {"state_file": os.path.basename(sp), "initial_state": {k: st.get(k) for k in ("pos", "quat_xyzw", "lin_vel", "ang_vel")},
++    basis = "planned_release_pose" if "plan" in os.path.basename(sp) else "actual_release_state"
++    out = {"basis": basis, "complete": True, "state_file": os.path.basename(sp), "initial_state": {k: st.get(k) for k in ("pos", "quat_xyzw", "lin_vel", "ang_vel")},
+            "metrics": acc.summary(), "entry": entry, "voxel_m": sim.voxel, "iterations": args.iters, "sim_s": args.duration,
+            "compute_wall_s": round(time.time() - t0, 1), "fluid_density": sim.fluid_density, "subgrid_thickness_k": sim.subgrid_k,
+            "note": "same settings as the live window; subgrid_thickness_k is tuned — not a molten-metal prediction"}

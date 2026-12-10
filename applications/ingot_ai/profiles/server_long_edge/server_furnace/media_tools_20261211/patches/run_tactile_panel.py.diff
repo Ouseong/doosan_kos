@@ -1,0 +1,28 @@
+--- a/isaac/furnace/run_tactile_panel.py (ff2807d)
++++ b/isaac/furnace/run_tactile_panel.py
+@@ -34,6 +34,9 @@
+ ap.add_argument("--snapshot", default=None, help="창 없이 현재 상태를 이 PNG 로 저장하고 끝낸다")
+ ap.add_argument("--save", action="store_true", help="--snapshot 과 함께: ① 측정 저장 버튼과 같은 동작 (PNG + measurements.csv)")
+ ap.add_argument("--review", action="store_true", help="--snapshot 과 함께: 저장된 상태 재생 (오래된 데이터 배너 대신 '저장된 상태' 표시)")
++ap.add_argument("--sequence", default=None,
++                help="--snapshot 과 함께: JSON [{state_dir, out}] 목록을 한 프로세스에서 차례로 렌더 (영상 프레임용, 저장된 상태 재생)")
++ap.add_argument("--dpi", type=float, default=90)
+ ap.add_argument("--details", action="store_true", help="--snapshot 과 함께: 상세 보기 펼친 상태로")
+ ap.add_argument("--compare", action="store_true", help="--snapshot 과 함께: ② 각도 후보 비교 버튼과 같은 동작 (angle_candidates.png)")
+ args = ap.parse_args()
+@@ -570,8 +573,14 @@
+     if args.compare:
+         on_compare(None)
+     details.set_visible(args.details)
++    if args.sequence:
++        for it in json.load(open(args.sequence)):
++            D = os.path.abspath(it["state_dir"])
++            redraw()
++            fig.savefig(it["out"], dpi=args.dpi, facecolor=BG)
++        sys.exit(0)
+     redraw()
+-    fig.savefig(args.snapshot, dpi=90, facecolor=BG)
++    fig.savefig(args.snapshot, dpi=args.dpi, facecolor=BG)
+     sys.exit(0)
+ while True:
+     try:
