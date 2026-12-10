@@ -1,0 +1,142 @@
+{
+  "samples": 400,
+  "seed": 20261210,
+  "pose_range": "psi \u00b130\u00b0, beta/gamma \u00b18\u00b0 (scene ry/rz), near-edge G z \u22121.5 \u00b1 4.5 mm, along-edge \u00b125 mm, jaws symmetric",
+  "adapter_rejected": 0,
+  "adapter_gt_vs_link_max_diff_deg": 0.0,
+  "contact_pattern_agree_of_25_mean": 23.38,
+  "contact_pattern_agree_of_25_min": 20,
+  "negative_control_unreversed_order_agree_mean": 4.585,
+  "adapter_ai_all": {
+    "n": 400,
+    "accepted": 400,
+    "acceptance_rate": 1.0,
+    "mae_deg": [
+      3.234,
+      0.834,
+      0.397
+    ],
+    "median_deg": [
+      2.61,
+      0.61,
+      0.323
+    ],
+    "p90_deg": [
+      7.142,
+      1.833,
+      0.885
+    ]
+  },
+  "adapter_ai_accepted": {
+    "n": 400,
+    "accepted": 400,
+    "acceptance_rate": 1.0,
+    "mae_deg": [
+      3.234,
+      0.834,
+      0.397
+    ],
+    "median_deg": [
+      2.61,
+      0.61,
+      0.323
+    ],
+    "p90_deg": [
+      7.142,
+      1.833,
+      0.885
+    ]
+  },
+  "adapter_ai_abstain_reasons": {},
+  "scene_pins_real_gap": {
+    "all": {
+      "n": 400,
+      "accepted": 0,
+      "acceptance_rate": 0.0,
+      "mae_deg": [
+        4.39,
+        1.224,
+        0.638
+      ],
+      "median_deg": [
+        4.076,
+        0.998,
+        0.5
+      ],
+      "p90_deg": [
+        8.499,
+        2.513,
+        1.333
+      ]
+    },
+    "accepted": {
+      "n": 400,
+      "accepted": 0
+    },
+    "abstain_reasons": {
+      "gap_outside_training_range": 400,
+      "in_plane_interval_too_wide": 328
+    },
+    "gap_mm_mean": 31.199999999999992
+  },
+  "scene_pins_model_gap": {
+    "all": {
+      "n": 400,
+      "accepted": 396,
+      "acceptance_rate": 0.99,
+      "mae_deg": [
+        3.61,
+        0.885,
+        0.468
+      ],
+      "median_deg": [
+        3.141,
+        0.68,
+        0.331
+      ],
+      "p90_deg": [
+        7.779,
+        1.91,
+        1.056
+      ]
+    },
+    "accepted": {
+      "n": 400,
+      "accepted": 396,
+      "acceptance_rate": 0.99,
+      "mae_deg": [
+        3.63,
+        0.888,
+        0.469
+      ],
+      "median_deg": [
+        3.155,
+        0.684,
+        0.331
+      ],
+      "p90_deg": [
+        7.808,
+        1.919,
+        1.059
+      ]
+    },
+    "abstain_reasons": {
+      "in_plane_interval_too_wide": 4
+    },
+    "gap_mm_mean": 27.0
+  },
+  "along_edge_observability": {
+    "condition": "psi 6\u00b0, ry 2\u00b0, rz \u22121\u00b0, nominal insertion; plate slid along its long edge only",
+    "scene_pins_identical_for_dy_mm": [
+      -125.0,
+      125.0
+    ],
+    "adapter_in_domain_dy_mm": [
+      -20.0,
+      15.0
+    ],
+    "adapter_input_change_in_domain_mm_max": 5.1514348342607263e-14,
+    "conclusion": "50-pin input does not change while the pin array stays inside the long edge \u2192 along-edge grasp position is NOT observable from one grasp; report an interval, not a point"
+  },
+  "position_estimate": "not implemented in the AI model (outputs psi/beta/gamma only)"
+}

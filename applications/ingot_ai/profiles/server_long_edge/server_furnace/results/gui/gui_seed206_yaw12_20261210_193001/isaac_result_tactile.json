@@ -1,0 +1,96 @@
+{
+ "seed": 206,
+ "place_gt": {
+  "along_m": 0.014480376360338425,
+  "toward_robot_m": -0.001785005980362138,
+  "yaw_deg": 11.929905609351284
+ },
+ "released": true,
+ "tactile_ai": {
+  "run_id": "ingot_drive_gui_seed206_20261210_103043",
+  "frames": 48,
+  "model_version": "ingot-server_long_edge-v1",
+  "model_sha256": "7098e4e70f24f54a225f11f6fc1849240dd948189c7cd18d57106563e7bae49e",
+  "model_source": {
+   "repo": "https://github.com/Ouseong/doosan_kos",
+   "branch": "ingot-angle-ai",
+   "commit": "2c12d219c3c6fe90832638f4ed88369725c42243",
+   "path": "applications/ingot_ai",
+   "copied": "2026-12-10, unmodified copy (code + server_long_edge angle + position models; results not copied)",
+   "sha256": {
+    "model.py": "b5a13a050c957f26bebae8e2c1eda7cd886b642dc0ebc6cf2d92c1a4b0e1120e",
+    "sensor.py": "fd269e4320d3a9849c6e488cec87a2a50f0b013e07b82e27b61e2d24071aab43",
+    "scene_sensor.py": "94a1e6ac5b332130fa7142141bdb1187201f1e172539067e769fea181cf75918",
+    "observer.py": "5a88fdf8404798c8b9650838a370604ff634e47d0c6e4c964688aba067410eb7",
+    "run.py": "cbe9dc5bf21618b871efced9cefa287212e502471ac0d807c8aa7d1dabc0bf72",
+    "position.py": "aad4326989e33244a06ffce1a37349123e537a49ac5116909251979e24bcb36a",
+    "profiles/server_long_edge/models/angle_forest.npz": "7098e4e70f24f54a225f11f6fc1849240dd948189c7cd18d57106563e7bae49e",
+    "profiles/server_long_edge/models/position_forest.npz": "2f208532d431af7a9e69674d393da711ff1825b39576fecb95c1735b99d5037d"
+   }
+  },
+  "plan": {
+   "link": {
+    "mode": "psi",
+    "source": "scene_ray",
+    "frame_id": 5,
+    "status": "estimate",
+    "reasons": [],
+    "input_age_s": 0.084,
+    "used": true,
+    "ai_angles_deg": {
+     "in_plane_psi_deg": 12.658361483416936,
+     "tilt_beta_deg": -0.389119186961089,
+     "tilt_gamma_deg": 0.11945506378558772
+    },
+    "gt_angles_deg_eval_only": {
+     "in_plane_psi_deg": 11.978671496454636,
+     "tilt_beta_deg": -0.11006050371685683,
+     "tilt_gamma_deg": 0.014966006383118667
+    }
+   },
+   "candidate": {
+    "inplane_deg": 45.0,
+    "tilt_deg": 20.0,
+    "height_m": 0.245,
+    "offset_m": 0.15,
+    "sweep_above_surface_mass_peak_kg": 0.012119624996557832
+   },
+   "target_alpha_deg": 70.0,
+   "recheck": {
+    "used": false,
+    "frames": 5,
+    "estimate_frames": 0,
+    "frame_id": 39,
+    "deadband_deg": 3.0,
+    "gt_angles_deg_eval_only": {
+     "in_plane_psi_deg": -19.474479790294758,
+     "tilt_beta_deg": -0.2708478580792521,
+     "tilt_gamma_deg": 0.03957405238227165
+    },
+    "reason": "fewer than 2 AI estimates during hold (abstain)"
+   }
+  },
+  "release": {
+   "frame_id": 48,
+   "t_sim": 5.52083333333334,
+   "release_alpha_deg": 70.19465875820669,
+   "target_alpha_deg": 70.0,
+   "release_angle_err_deg_eval": 32.13027182418333,
+   "release_pos_err_mm_eval": 33.73197522074993,
+   "source": "Isaac PhysX plate normal at the first step of the release phase"
+  },
+  "position_model_version": "ingot-server-long-edge-position-v1",
+  "position_model_sha256": "2f208532d431af7a9e69674d393da711ff1825b39576fecb95c1735b99d5037d",
+  "position_use": "observation only (not used for motion)",
+  "files": [
+   "tactile_inputs.jsonl (AI inputs, no ground truth)",
+   "tactile_predictions.jsonl",
+   "tactile_eval.csv (ground truth vs estimate, evaluation only)"
+  ]
+ },
+ "slip_during_transport_mm": 36.32901638498772,
+ "pins_pressed_at_hold": {
+  "p": 3,
+  "n": 3
+ }
+}

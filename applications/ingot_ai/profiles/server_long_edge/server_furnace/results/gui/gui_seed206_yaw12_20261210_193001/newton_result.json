@@ -1,0 +1,69 @@
+{
+  "plan_release": {
+    "pos": [
+      -0.15000000000000002,
+      0.0,
+      0.8302671686187519
+    ],
+    "quat_xyzw": [
+      0.21949819938655474,
+      -0.5299155298754943,
+      -0.31347591593739127,
+      0.7567978077333786
+    ],
+    "lin_vel": [
+      0,
+      0,
+      0
+    ],
+    "ang_vel": [
+      0,
+      0,
+      0
+    ],
+    "angle": {
+      "inplane_deg": 45.0,
+      "tilt_deg": 20.0,
+      "sweep_above_surface_mass_peak_kg": 0.012119624996557832
+    },
+    "height_m": 0.245,
+    "source": "planned release pose (from pin-based grasp estimate), Newton crucible frame"
+  },
+  "voxel_m": 0.032,
+  "iterations": 40,
+  "particles": 53885,
+  "frames": 250,
+  "fps": 100,
+  "sim_s": 2.5,
+  "compute_wall_s": 23.2,
+  "plate_size_m": [
+    0.297,
+    0.105,
+    0.01
+  ],
+  "fluid_density": 2375.0,
+  "fluid_viscosity": 0.00126,
+  "subgrid_thickness_k": 2.0,
+  "plate_mass_kg": 0.8419949412345886,
+  "metrics": {
+    "total_mass": 524.1932567209005,
+    "final_outside_mass": 0.0,
+    "cumulative_escaped_mass": 0.0,
+    "cumulative_escaped_count": 0,
+    "final_penetrated_mass": 0.0,
+    "penetrated_mass_peak": 0.0,
+    "over_rim_mass_peak": 0.0,
+    "max_splash_height": 0.01934378147125243,
+    "p999_splash_height": 0.002538877725601185,
+    "p99_splash_height": -0.007642698287963878,
+    "outside_kinetic_energy_peak": 0.0,
+    "above_surface_mass_peak": 0.0,
+    "fluid_kinetic_energy_peak": 2.4654931596164427
+  },
+  "entry": {
+    "t": 0.23000000000000007,
+    "alpha_deg": 69.62939245000749,
+    "definition": "first Newton frame whose lowest plate corner reaches the calm melt surface; alpha = acos(|n_plate . z|), 0 flat, 90 vertical. Newton starts from the PLANNED pose"
+  },
+  "note": "Newton SolverImplicitMPM isothermal fluid + rigid plate, two-way coupled, computed live from the PLANNED release pose (started during transport). Coarse dx for speed."
+}

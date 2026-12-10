@@ -1,0 +1,325 @@
+--- a/isaac/furnace/run_robot_charge_demo.py (server working tree before tactile-AI work)
++++ b/isaac/furnace/run_robot_charge_demo.py
+@@ -16,6 +16,7 @@
+ import json
+ import os
+ import sys
++import time
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+@@ -54,6 +55,16 @@
+ ap.add_argument("--frames_every", type=int, default=0, help="N 스텝마다 three_quarter/contact 프레임 PNG (0=끔)")
+ ap.add_argument("--grasp_err", type=float, nargs=3, default=[0.0, 0.0, 0.0],
+                 help="랙 위 판 초기 위치 오차 (S 기준 dx, dz, ry_deg) — 파지 오차 생성용")
++ap.add_argument("--tactile_ai", default=None,
++                help="촉각 각도 AI 폴더 (isaac/furnace/vendor/ingot_ai, profile server_long_edge). 주면 파지 중 프레임마다 "
++                     "핀 입력 → AI 추정을 기록 (관찰 모드). 정답은 별도 평가 로그에만")
++ap.add_argument("--tactile_ai_source", choices=("scene_ray", "isaac_pins"), default="scene_ray",
++                help="UI·연결에 쓰는 입력: scene_ray = 지시서 어댑터(장면 상대 자세 → ray/pad-blur 합성 핀), "
++                     "isaac_pins = PhysX 핀 관절 변위. 둘 다 항상 기록한다")
++ap.add_argument("--tactile_ai_use", choices=("off", "psi", "all"), default="off",
++                help="AI 추정을 놓는 자세 계산에 쓰기: off = 관찰만, psi = 면내 각만 AI (기울기·위치는 기존 핀 기하 추정), "
++                     "all = 회전 3 축 AI. 보류/오래된 입력이면 쓰지 않고 기존 경로 유지")
++ap.add_argument("--run_id", default=None)
+ args, _ = ap.parse_known_args()
+ 
+ from isaacsim import SimulationApp  # noqa: E402
+@@ -444,6 +455,9 @@
+         _ix = [p_[0] for p_ in plan]
+         _h = plan[_ix.index("hold")]
+         plan[_ix.index("hold")] = (_h[0], _h[1], _h[2], max(_h[3], 0.4), _h[4])
++if args.tactile_ai and args.tactile_ai_use != "off" and "release" in [p_[0] for p_ in plan]:
++    # 놓기 직전 AI 재확인 + (필요하면) 보정 이동. hold 동안 모은 추정으로 판단 → 0.8 s 에 걸쳐 천천히
++    plan.insert([p_[0] for p_ in plan].index("release"), ("recheck", "over_furnace_prev", "over_furnace", 0.8, 0.0))
+ 
+ 
+ def base_x(phase, u):
+@@ -560,6 +574,17 @@
+         st["target_angle"] = gr["release_angle"]
+         print(f"[demo] 놓는 순간 목표 대비 (GT 평가): 각도 {st['eval_release_angle_err_deg']:.2f}°, "
+               f"위치 {st['eval_release_pos_err_mm']:.1f} mm", flush=True)
++    st["release_alpha_deg"] = float(np.degrees(np.arccos(np.clip(abs(R_WP_now[2, 0]), 0, 1))))   # 실제 판 법선 (PhysX, 평가)
++    if tai is not None:                                      # 놓기 직전(핀 아직 눌림) 프레임 + 명령/실제 투입각
++        fr = tactile_frame("release")
++        tai["release"] = {"frame_id": fr["frame_id"], "t_sim": t, "release_alpha_deg": st["release_alpha_deg"],
++                          "target_alpha_deg": (tai["plan"] or {}).get("target_alpha_deg"),
++                          "release_angle_err_deg_eval": st.get("eval_release_angle_err_deg"),
++                          "release_pos_err_mm_eval": st.get("eval_release_pos_err_mm"),
++                          "source": "Isaac PhysX plate normal at the first step of the release phase"}
++        tai_write_state()
++        print(f"[tactile-ai] 투입각 alpha: 명령 {tai['release']['target_alpha_deg']}, 실제 놓는 순간 {st['release_alpha_deg']:.2f}°",
++              flush=True)
+     if args.release_json:
+         json.dump(st, open(args.release_json, "w"), indent=2)
+     if live:                                                 # 원자적으로 (Newton 쪽이 반쯤 쓴 파일을 읽지 않게)
+@@ -611,6 +636,126 @@
+                      for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)])
+ P_TO_N_ = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float)
+ 
++# ── 촉각 각도 AI (관찰 모드 / 선택적 연결). 로봇·실물 드라이버로 아무것도 보내지 않는다 ─────────────────
++TAI, tai = None, None
++GRASPED = ("lift", "reorient", "drive", "raise", "transit", "lower", "descend", "hold", "recheck")
++if args.tactile_ai:
++    from tactile_ai_link import (ANGLE_KEYS, PROFILE, TactileAI, T_GO, T_SP_with_ai, alpha_deg,  # noqa: E402
++                                 angles_from_R, atomic_json, near_edge_mm, plate_normal_world_from_ai,
++                                 position_scope_ok, projected_grasp_mm, angle_scope_from_position)
++    TAI = TactileAI(args.tactile_ai)
++    tai = {"frame_id": 0, "rng": np.random.default_rng(args.seed if args.seed is not None else 0),
++           "run_id": args.run_id or f"{args.tag}_seed{args.seed}_{time.strftime('%Y%m%d_%H%M%S')}",
++           "dir": live["dir"] if live else out, "rows": [], "plan": None, "release": None, "last": None,
++           "inputs_f": open(os.path.join(out, "tactile_inputs.jsonl"), "w"),
++           "pred_f": open(os.path.join(out, "tactile_predictions.jsonl"), "w"),
++           "fluid_config": (f"isothermal MPM, rho {cfg['fluid']['density']} kg/m3, mu {cfg['fluid']['viscosity']} Pa.s, "
++                            f"subgrid_thickness_k {cfg.get('fluid_res', {}).get('subgrid_thickness_k', 0)} (tuned, not physical)")}
++    for _f in ("tactile_state.json", "tactile_contact_scene_ray.json", "tactile_contact_isaac_pins.json"):
++        try:
++            os.remove(os.path.join(tai["dir"], _f))
++        except OSError:
++            pass
++    print(f"[tactile-ai] 관찰 모드 run_id={tai['run_id']} model={TAI.version} sha256={TAI.model_sha256[:12]} "
++          f"position={TAI.pos_version} source={args.tactile_ai_source} use={args.tactile_ai_use}", flush=True)
++
++
++def tai_write_state():
++    if tai and tai["last"] is not None:
++        atomic_json(os.path.join(tai["dir"], "tactile_state.json"),
++                    {**tai["last"], "plan": tai["plan"], "release": tai["release"]})
++
++
++def tactile_frame(phase):
++    """한 프레임: PhysX 핀 입력과 어댑터(합성 센서) 입력 → AI 추정. 입력·추정·정답을 같은 frame_id·시각으로 기록.
++    AI 입력 레코드에는 정답 자세·위치가 없다. 정답(장면 GT)은 평가 행과 UI 의 '시뮬레이션 정답' 칸에만."""
++    tai["frame_id"] += 1
++    fid, wall = tai["frame_id"], time.time()
++    dp, dn, sp, sn = pins_now()
++    _, T_SP_gt = gt_grasp_err()
++    Tb = np.array(UsdGeom.Xformable(stage.GetPrimAtPath(G + "/Body")).ComputeLocalToWorldTransform(0)).T
++    R_WS = Tb[:3, :3] / np.linalg.norm(Tb[:3, :3], axis=0)
++    G_gt = T_GO(T_SP_gt, sp, sn)
++    recs = {"isaac_pins": TAI.record_from_scene_pins(dp, dn, sp, sn)}
++    atomic_json(os.path.join(tai["dir"], "tactile_contact_isaac_pins.json"), recs["isaac_pins"])
++    _ray = os.path.join(tai["dir"], "tactile_contact_scene_ray.json")
++    rec, _, why = TAI.record_from_scene_pose(G_gt, _ray, rng=tai["rng"])          # 각도 모델 범위 (scope angle)
++    ray_scope = "angle"
++    if rec is None and TAI.pos_model is not None:                                  # 각도 범위 밖: 위치 모델 범위로만 다시
++        rec, _, why2 = TAI.record_from_scene_pose(G_gt, _ray, rng=tai["rng"], scope="position")
++        ray_scope = "position_only" if rec is not None else "rejected"
++    recs["scene_ray"] = rec if rec is not None else {"source": "synthetic_scene_ray_model", "adapter_rejected": why,
++                                                     "timestamp_unix_s": wall}
++    gt = {"angles_deg": angles_from_R(G_gt[:3, :3]), "near_edge_G_mm": near_edge_mm(G_gt, W_),
++          "projected_grasp_mm": projected_grasp_mm(G_gt, W_), "alpha_now_deg": alpha_deg((R_WS @ T_SP_gt[:3, :3])[:, 0])}
++    preds, pos_preds, ai_alpha = {}, {}, {}
++    for src, r in recs.items():
++        if "left_depth_mm" not in r:
++            p = {"status": "abstain", "angles_deg": None, "candidate_angles_deg": None, "input_source": r["source"],
++                 "reasons": ["adapter_rejected: " + str(r.get("adapter_rejected"))], "timestamp_unix_s": wall}
++            pp = {"status": "abstain", "position_mm": None, "reasons": p["reasons"]}
++        else:
++            if src == "scene_ray" and ray_scope == "position_only":
++                p = {"status": "abstain", "angles_deg": None, "candidate_angles_deg": None, "input_source": r["source"],
++                     "reasons": ["outside angle-model scope (near-edge envelope): " + str(why)], "timestamp_unix_s": wall}
++            else:
++                p = TAI.estimate(r)
++            if src == "scene_ray" and TAI.pos_model is not None and not position_scope_ok(G_gt, W_):
++                pp = {"status": "abstain", "position_mm": None, "reasons": ["outside position-model scope"]}
++            else:
++                pp = TAI.estimate_position(r)
++        # 각도 모델 지원 범위 확인 후 표시: scene_ray 는 어댑터 범위(각도 scope) 결과, isaac_pins 는 위치 모델의 채택 좌표로 (정답 없이)
++        if src == "scene_ray":
++            p["angle_scope"] = ("in: adapter angle-scope (synthetic sensor domain)" if ray_scope == "angle"
++                                else "out: outside adapter angle-scope")
++        else:
++            p["angle_scope"] = angle_scope_from_position(pp) if TAI.pos_model is not None else "unknown: no position model"
++        if p["angle_scope"].startswith("out") and p["status"] == "estimate":
++            p = {**p, "status": "abstain", "angles_deg": None,
++                 "reasons": list(p.get("reasons", [])) + ["outside angle-model support: " + p["angle_scope"]]}
++        preds[src], pos_preds[src] = p, pp
++        ai_alpha[src] = (alpha_deg(plate_normal_world_from_ai(R_WS, TAI.R_GO(p["angles_deg"])))
++                         if p["status"] == "estimate" else None)
++        head = {"run_id": tai["run_id"], "frame_id": fid, "t_sim": round(t, 4), "timestamp_unix_s": wall, "phase": phase,
++                "input_source": src}
++        tai["inputs_f"].write(json.dumps({**head, "record": r}) + "\n")
++        tai["pred_f"].write(json.dumps({**head, "prediction": p, "position_prediction": pp}, default=float) + "\n")
++        est, cand, itv = p.get("angles_deg") or {}, p.get("candidate_angles_deg") or {}, p.get("interval_halfwidth_deg") or {}
++        row = {**head, "profile": PROFILE, "seed": args.seed, "status": p["status"], "reasons": ";".join(p.get("reasons", [])),
++               "angle_scope": p.get("angle_scope"),
++               "contact_count": p.get("contact_count"), "gap_mm": r.get("gap_mm")}
++        for k, nm in zip(ANGLE_KEYS, ("psi", "beta", "gamma")):
++            row[f"true_{nm}_deg"] = gt["angles_deg"][k]
++            row[f"est_{nm}_deg"] = est.get(k)
++            row[f"candidate_{nm}_deg"] = cand.get(k)
++            row[f"interval_{nm}_deg"] = itv.get(k)
++            row[f"err_{nm}_deg"] = (est[k] - gt["angles_deg"][k]) if k in est else None
++        pe, pc, pi = pp.get("position_mm") or {}, pp.get("candidate_position_mm") or {}, pp.get("interval_halfwidth_mm") or {}
++        gp = gt["projected_grasp_mm"]
++        row.update({"pos_status": pp["status"], "pos_reasons": ";".join(pp.get("reasons", [])),
++                    "true_pos_y_mm": gp[1], "true_pos_z_mm": gp[2],
++                    "est_pos_y_mm": pe.get("along_edge_y"), "est_pos_z_mm": pe.get("inward_z"),
++                    "candidate_pos_y_mm": pc.get("along_edge_y"), "candidate_pos_z_mm": pc.get("inward_z"),
++                    "interval_pos_y_mm": pi.get("along_edge_y"), "interval_pos_z_mm": pi.get("inward_z")})
++        row.update({"true_grasp_xyz_mm": json.dumps(np.round(gp, 2).tolist()),
++                    "est_grasp_xyz_mm": (json.dumps([None, pe.get("along_edge_y"), pe.get("inward_z")])
++                                         if TAI.pos_model is not None else None),
++                    "true_near_edge_G_mm": json.dumps(np.round(gt["near_edge_G_mm"], 2).tolist()),
++                    "true_alpha_now_deg": gt["alpha_now_deg"], "ai_alpha_now_deg": ai_alpha[src]})
++        tai["rows"].append(row)
++    tai["inputs_f"].flush(); tai["pred_f"].flush()
++    tai["last"] = {"run_id": tai["run_id"], "seed": args.seed, "frame_id": fid, "t_sim": t, "timestamp_unix_s": wall,
++                   "phase": phase, "primary_source": args.tactile_ai_source, "use_mode": args.tactile_ai_use,
++                   "inputs": recs, "predictions": preds, "position_predictions": pos_preds, "ai_alpha_now_deg": ai_alpha,
++                   "scene_ray_scope": ray_scope, "gt_eval_only": gt,
++                   "position_estimate": ("position model v1 (observation only; never used for robot motion)"
++                                         if TAI.pos_model is not None else "not implemented"),
++                   "model": {"version": TAI.version, "sha256": TAI.model_sha256, "source": TAI.source.get("commit"),
++                             "profile": PROFILE, "position_version": TAI.pos_version, "position_sha256": TAI.pos_sha256},
++                   "angle_def": "R_GO = Ry(beta) Rz(gamma) Rx(psi); alpha = acos(|n_plate . z_world|), 0 flat, 90 vertical"}
++    tai_write_state()
++    return {"frame_id": fid, "predictions": preds, "gt": gt}
++
+ 
+ def target_R_WP(inplane, tilt):
+     """run_angle_sweep.plate_R 과 같은 각도 정의 + 수직축 -90° (긴 변을 접선 방향, 판 법선을 로봇 쪽으로)."""
+@@ -664,6 +809,27 @@
+             if new:
+                 w.writeheader()
+             w.writerow(row)
++    if TAI is not None:                                  # 촉각 AI: 같은 순간 프레임 → (선택) 놓는 자세 계산에 연결
++        fr = tactile_frame("plan")
++        pr = fr["predictions"][args.tactile_ai_source]
++        age = time.time() - float(pr.get("source_timestamp_unix_s") or 0.0)
++        link = {"mode": args.tactile_ai_use, "source": args.tactile_ai_source, "frame_id": fr["frame_id"],
++                "status": pr["status"], "reasons": pr.get("reasons", []), "input_age_s": round(age, 3), "used": False,
++                "ai_angles_deg": pr.get("angles_deg"), "gt_angles_deg_eval_only": fr["gt"]["angles_deg"]}
++        if args.tactile_ai_use != "off":
++            if (pr["status"] == "estimate" and pr.get("angles_deg") and 0.0 <= age <= 1.0
++                    and str(pr.get("angle_scope", "in")).startswith("in")):
++                T_SP_est = T_SP_with_ai(T_SP_est, TAI.R_GO(pr["angles_deg"]), pcf["size_m"], args.tactile_ai_use,
++                                        err_used, insert)
++                link["used"] = True
++                print(f"[tactile-ai] 놓는 자세 계산에 AI 사용 ({args.tactile_ai_use}): "
++                      f"{ {k: round(v, 2) for k, v in pr['angles_deg'].items()} }", flush=True)
++            else:
++                link["fallback"] = "AI abstain/stale input -> no AI-based request; existing pin-geometry estimate path kept"
++                print(f"[tactile-ai] AI 보류/오래된 입력 → AI 보정 없음, 기존 핀 기하 추정 경로 ({pr.get('reasons')})", flush=True)
++        rep_["tactile_ai_link"] = link
++        tai["plan"] = {"link": link}
++        tai_write_state()
+     if args.pick_only or args.drop_height is None:
+         return rep_
+     # 놓는 자세: splash 최소 각도부터 차례로, 도달 가능한 첫 번째
+@@ -718,6 +884,11 @@
+                     json.dump(pr, open(_tmp, "w"), indent=2)
+                     os.replace(_tmp, os.path.join(live["dir"], "plan_release.json"))
+                 T_SP_used = T_SP_est
++                if tai is not None:                       # 명령 투입각 (판 목표 자세의 법선)
++                    tai["plan"].update({"candidate": {"inplane_deg": inplane, "tilt_deg": tilt, "height_m": h_try, "offset_m": off,
++                                                      "sweep_above_surface_mass_peak_kg": score},
++                                        "target_alpha_deg": alpha_deg(T_t[:3, 0])})
++                    tai_write_state()
+                 print(f"[demo] 놓는 각도: in-plane {inplane:.0f}°, tilt {tilt:.0f}° (sweep 액면 위 튄 질량 {score} kg), "
+                       f"판 최저점 액면 위 {h_try:.2f} m, 도가니 중심에서 {off:.2f} m", flush=True)
+                 return rep_
+@@ -726,6 +897,55 @@
+     return rep_
+ 
+ 
++RECHECK_DEADBAND_DEG = 3.0          # ≈ AI 면내 각 MAE (합성 시험 3.2°). 이보다 작은 차이는 노이즈로 보고 보정하지 않는다
++
++
++def ai_recheck():
++    """놓기 직전 재확인 (--tactile_ai_use psi|all): hold 동안 모은 AI 추정(같은 입력 소스, status=estimate 만)의 중앙값으로
++    판의 그리퍼 내 자세를 다시 보고, 계획 때 쓴 자세와 RECHECK_DEADBAND_DEG 넘게 다르면 같은 판 목표 자세가 되도록
++    그리퍼 목표를 다시 풀어 보정한다. 보류·표본 부족·IK 실패면 아무 요청도 만들지 않는다 (기존 경로 유지)."""
++    global T_SP_used
++    wps["over_furnace_prev"] = wps["over_furnace"]
++    gr = globals().get("grasp_report") or {}
++    fr = tactile_frame("recheck")
++    src_rows = [r for r in tai["rows"] if r["input_source"] == args.tactile_ai_source and r["phase"] in ("hold", "recheck")]
++    ok_rows = [r for r in src_rows if r["status"] == "estimate"]
++    info = {"used": False, "frames": len(src_rows), "estimate_frames": len(ok_rows), "frame_id": fr["frame_id"],
++            "deadband_deg": RECHECK_DEADBAND_DEG, "gt_angles_deg_eval_only": fr["gt"]["angles_deg"]}
++    if "T_WP_target" not in gr or len(ok_rows) < 2:
++        info["reason"] = "no release target" if "T_WP_target" not in gr else "fewer than 2 AI estimates during hold (abstain)"
++    else:
++        med = {k: float(np.median([r[f"est_{nm}_deg"] for r in ok_rows])) for k, nm in zip(ANGLE_KEYS, ("psi", "beta", "gamma"))}
++        dp, dn, sp, sn = pins_now()
++        est = estimate(dp, dn, sp, sn, insert, plate_thickness=None)
++        err_geo = as_err(est) if est.get("ok") else {}
++        T_SP_new = T_SP_with_ai(plate_in_S(pcf["size_m"], insert, err_geo or None), TAI.R_GO(med), pcf["size_m"],
++                                args.tactile_ai_use, err_geo, insert)
++        T_old = globals().get("T_SP_used", T_SP)
++        dang = float(np.degrees(np.arccos(np.clip((np.trace(T_old[:3, :3].T @ T_SP_new[:3, :3]) - 1) / 2, -1, 1))))
++        info.update({"ai_median_deg": med, "change_vs_plan_deg": dang})
++        T_t = np.array(gr["T_WP_target"])
++        gz = (T_t @ np.linalg.inv(T_SP_new) @ GRIP_PTS.T)[2].min()
++        if dang < RECHECK_DEADBAND_DEG:
++            info["reason"] = "within deadband (no correction)"
++        elif gz < surf_z + 0.02:
++            info["reason"] = f"corrected gripper pose would touch the melt ({gz - surf_z:+.3f} m)"
++        else:
++            qq, pe, re_ = ik_clear(T_t @ np.linalg.inv(T_SP_new), wps["over_furnace"][0])
++            if pe > 3e-3 or re_ > np.deg2rad(1.0):
++                info["reason"] = f"IK failed ({pe * 1000:.1f} mm, {np.degrees(re_):.2f} deg)"
++            else:
++                wps["over_furnace"] = (qq, pe, re_)
++                T_SP_used = T_SP_new
++                info.update({"used": True, "reason": "corrected release gripper pose (same plate target)",
++                             "ik_pos_err_mm": pe * 1000})
++    print(f"[tactile-ai] 놓기 직전 재확인: {info.get('reason')} "
++          f"(AI 중앙값 {({k: round(v, 1) for k, v in info.get('ai_median_deg', {}).items()})}, "
++          f"계획 대비 {info.get('change_vs_plan_deg', float('nan')):.1f}°)", flush=True)
++    tai["plan"] = {**(tai["plan"] or {}), "recheck": info}
++    tai_write_state()
++
++
+ def save_heatmap(dp, dn, rep_):
+     import matplotlib
+     matplotlib.use("Agg")
+@@ -788,6 +1008,8 @@
+ for phase, a, b, dur, opening in plan:
+     if (phase == "reorient" or (phase == "transit" and args.pick != "floor")) or (phase == "hold" and args.pick_only):
+         grasp_report = grasp_estimate_and_replan()          # 들어 올린 상태의 핀 → 파지 추정 → 놓는 자세 다시 계산
++    if phase == "recheck":
++        ai_recheck()
+     n = int(round(dur / DT))
+     qa = wps[a][0] if a else q_init
+     qb = wps[b][0] if b else q_init
+@@ -822,6 +1044,8 @@
+             attached = t
+         if live and k % 24 == 0:
+             write_pins(phase)
++        if TAI is not None and phase in GRASPED and k % 24 == 12:   # 0.1 s 마다 (파지 중, 놓기 전)
++            tactile_frame(phase)
+         if k % 6 == 0:
+             q = robot.get_joint_positions()
+             pos, quat = plate.get_world_pose()
+@@ -883,7 +1107,27 @@
+                                 "n": int(sum(at("hold")[-1][f"pin_n{i:02d}"] > 5e-4 for i in range(25)))},
+        "grasp": est_info, "place_gt": place, "seed": args.seed,
+        "note": "pin displacement = prismatic joint position (simulation ground truth). gt_* columns for evaluation only"}
+-json.dump(res, open(os.path.join(out, "result.json"), "w"), indent=2)
++if tai is not None:                                          # 촉각 AI 평가 CSV (프레임 × 입력 소스). 같은 run 의 계획/놓기 값은 열로
++    _run = {"target_alpha_deg": (tai["plan"] or {}).get("target_alpha_deg"),
++            "release_alpha_deg": (tai["release"] or {}).get("release_alpha_deg"),
++            "entry_alpha_deg": None, "splash_height_m": None, "fluid_config": tai["fluid_config"],
++            "ai_link_mode": args.tactile_ai_use, "ai_link_used": ((tai["plan"] or {}).get("link") or {}).get("used")}
++    _keys = []
++    for _r in tai["rows"]:
++        _keys += [k_ for k_ in _r if k_ not in _keys]
++    with open(os.path.join(out, "tactile_eval.csv"), "w", newline="") as _f:
++        _w = csv.DictWriter(_f, fieldnames=_keys + list(_run))
++        _w.writeheader()
++        for _r in tai["rows"]:
++            _w.writerow({**_r, **_run})
++    tai["inputs_f"].close(); tai["pred_f"].close()
++    res["tactile_ai"] = {"run_id": tai["run_id"], "frames": tai["frame_id"], "model_version": TAI.version,
++                         "model_sha256": TAI.model_sha256, "model_source": TAI.source, "plan": tai["plan"], "release": tai["release"],
++                         "position_model_version": TAI.pos_version, "position_model_sha256": TAI.pos_sha256,
++                         "position_use": "observation only (not used for motion)",
++                         "files": ["tactile_inputs.jsonl (AI inputs, no ground truth)", "tactile_predictions.jsonl",
++                                   "tactile_eval.csv (ground truth vs estimate, evaluation only)"]}
++json.dump(res, open(os.path.join(out, "result.json"), "w"), indent=2, default=float)
+ print(json.dumps(res, indent=2))
+ if args.keep_open and not args.headless:
+     print("[demo] 완료 — 창을 닫으면 종료")

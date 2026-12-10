@@ -1,0 +1,170 @@
+--- a/isaac/furnace/run_splash_live.py (server working tree before tactile-AI work)
++++ b/isaac/furnace/run_splash_live.py
+@@ -37,8 +37,12 @@
+ ap.add_argument("--duration", type=float, default=1.6)
+ ap.add_argument("--sub", type=int, default=20000, help="Isaac 에 보낼 입자 표본 수")
+ ap.add_argument("--no_window", action="store_true")
++ap.add_argument("--geometry", default="+40+60", help="창 위치 (Tk geometry)")
++ap.add_argument("--figsize", type=float, nargs=2, default=[8.5, 9.0], help="창 크기 [inch]")
+ ap.add_argument("--demo_script", default=None, help="Demo 버튼이 부를 스크립트 (demo_ingot.sh). 주면 창에 Demo 버튼")
+ ap.add_argument("--autostart", action="store_true", help="Newton 준비가 끝나면 Isaac 데모를 바로 시작")
++ap.add_argument("--sweep", default=os.path.join(ROOT, "output", "furnace", "angle_sweep", "ingot_al_k2", "sweep.csv"),
++                help="미리보기 요청(패널 ③)에 쓸 각도 후보 비교 결과: 같은 점수로 가장 좋은 후보를 그 높이·offset 에서 놓는다")
+ args = ap.parse_args()
+ 
+ import matplotlib  # noqa: E402
+@@ -65,7 +69,7 @@
+ 
+ 
+ def clean_live_dir():
+-    for f in [os.path.join(d, x) for x in ("plan_release.json", "release.json", "frame.npz", "result.json")] + \
++    for f in [os.path.join(d, x) for x in ("plan_release.json", "release.json", "frame.npz", "result.json", "request.json")] + \
+             glob.glob(os.path.join(fd, "*.npz")):
+         try:
+             os.remove(f)
+@@ -79,12 +83,12 @@
+ BG = "#0b0b0e"
+ plt.rcParams["toolbar"] = "None"
+ plt.ion()
+-fig = plt.figure("Furnace splash (Newton live)", figsize=(8.5, 9), facecolor=BG)
++fig = plt.figure("Furnace splash (Newton live)", figsize=tuple(args.figsize), facecolor=BG)
+ if not args.no_window:
+     plt.show(block=False)
+     try:                                                     # Isaac 창 뒤에 숨지 않게 맨 앞에 고정
+         fig.canvas.manager.window.attributes("-topmost", 1)
+-        fig.canvas.manager.window.geometry("+40+60")
++        fig.canvas.manager.window.geometry(args.geometry)
+     except Exception:
+         pass
+ ax = fig.add_axes([0.02, 0.02, 0.96, 0.84], facecolor=BG)
+@@ -108,6 +112,32 @@
+ peak_t = fig.text(0.95, 0.895, "", color="#fdba74", fontsize=15, ha="right", va="center")
+ fig.text(0.95 if not args.demo_script else 0.78, 0.945, "Newton MPM · live", color="#52525b", fontsize=9, ha="right", va="center")
+ restart = [False]
++pending = [None]                                             # 패널(run_tactile_panel.py) 요청: demo | preview
++pending_seed = [None]                                        # 요청에 seed 가 있으면 그 배치로 (녹화 재현용)
++pending_yaw = [None]                                         # 요청에 place_yaw 가 있으면 잉곳 yaw 랜덤 범위 [deg]
++
++
++def check_request():
++    """live_dir/request.json (패널 ③ 미리보기 / ④ 실행) → 지금 장면을 끝내고 그 동작으로 다시 시작."""
++    rq = os.path.join(d, "request.json")
++    if not os.path.exists(rq):
++        return False
++    try:
++        req = json.load(open(rq))
++        a = req.get("action")
++        pending_seed[0] = req.get("seed")
++        pending_yaw[0] = req.get("place_yaw")
++    except Exception:
++        a = None
++    try:
++        os.remove(rq)
++    except OSError:
++        pass
++    if a in ("demo", "preview"):
++        pending[0] = a
++        restart[0] = True
++        return True
++    return False
+ if not args.no_window:                                       # 창을 닫으면 프로세스도 끝낸다 (백그라운드에 남지 않게)
+     fig.canvas.mpl_connect("close_event", lambda _e: os._exit(0))
+ if args.demo_script and not args.no_window:                  # Demo 버튼: Isaac 데모 다시 시작 + 이 창도 처음부터
+@@ -176,8 +206,15 @@
+     """Isaac 데모를 (다시) 시작한다: 지난 결과를 지우고 demo_ingot.sh --isaac-only 를 부른다."""
+     clean_live_dir()
+     print("[live] Isaac 데모 시작", flush=True)
++    env = dict(os.environ)
++    if pending_seed[0] is not None:
++        env["SEED"] = str(int(pending_seed[0]))
++        pending_seed[0] = None
++    if pending_yaw[0] is not None:
++        env["PLACE_YAW"] = str(float(pending_yaw[0]))
++        pending_yaw[0] = None
+     subprocess.Popen(["bash", args.demo_script, "--isaac-only"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+-                     start_new_session=True)
++                     start_new_session=True, env=env)
+ 
+ 
+ def session():
+@@ -189,7 +226,7 @@
+     pp = os.path.join(d, "plan_release.json")
+     while not os.path.exists(pp):
+         pause(0.2)
+-        if restart[0]:
++        if restart[0] or check_request():
+             return False
+     time.sleep(0.05)
+     rs = json.load(open(pp))
+@@ -209,8 +246,9 @@
+     show(x0[show_idx], None, np.concatenate([p0, q0_]), 0, 0, msg="ready")
+     rp = os.path.join(d, "release.json")
+     t_rel, tw, peak, k_shown = None, time.time(), 0.0, -1
++    entry = None                                                 # 입수 직전 투입각: 판 최저점이 처음 액면(정지 높이)에 닿는 프레임
+     while True:
+-        if restart[0]:
++        if restart[0] or check_request():
+             return False
+         if len(frames) < n:                                     # 한 프레임 계산
+             sim.step()
+@@ -221,6 +259,14 @@
+             now = s["max_z"][-1] - MELT
+             peak = max(peak, now)
+             pq = np.concatenate([p, q])
++            if entry is None:
++                zc = min(quat_rotate(q, [a * PS[0] / 2, b * PS[1] / 2, e * PS[2] / 2])[2] for a in (-1, 1) for b in (-1, 1)
++                         for e in (-1, 1)) + p[2]
++                if zc <= MELT:
++                    nz = quat_rotate(q, [0.0, 0.0, 1.0])[2]          # 판 박스 z = 두께 방향 = 법선
++                    entry = {"t": float(sim.t), "alpha_deg": float(np.degrees(np.arccos(min(1.0, abs(nz))))),
++                             "definition": "first Newton frame whose lowest plate corner reaches the calm melt surface; "
++                                           "alpha = acos(|n_plate . z|), 0 flat, 90 vertical. Newton starts from the PLANNED pose"}
+             frames.append((x[show_idx].astype(np.float32), v[show_idx].astype(np.float32), pq, now, peak))
+             rows.append({"t": sim.t, "px": p[0], "py": p[1], "pz": p[2], "qx": q[0], "qy": q[1], "qz": q[2], "qw": q[3],
+                          **{k: s[k][-1] for k in ("max_z", "p999_z", "above_surface_mass", "fluid_ke", "over_rim_mass")}})
+@@ -237,7 +283,7 @@
+                         "frames": n, "fps": sim.fps, "sim_s": args.duration, "compute_wall_s": round(wall, 1),
+                         "plate_size_m": list(sim.plate_size), "fluid_density": sim.fluid_density,
+                         "fluid_viscosity": cfg["fluid"]["viscosity"], "subgrid_thickness_k": sim.subgrid_k,
+-                        "plate_mass_kg": float(sim.model.body_mass.numpy()[sim.plate_body]), "metrics": m,
++                        "plate_mass_kg": float(sim.model.body_mass.numpy()[sim.plate_body]), "metrics": m, "entry": entry,
+                         "note": "Newton SolverImplicitMPM isothermal fluid + rigid plate, two-way coupled, computed live from "
+                                 "the PLANNED release pose (started during transport). Coarse dx for speed."}
+                 json.dump(info, open(os.path.join(d, "result.json"), "w"), indent=2, default=float)
+@@ -273,10 +319,35 @@
+ 
+ if args.autostart and args.demo_script:
+     start_demo()
++def start_preview():
++    """패널 ③: 로봇 없이 Newton 만. 각도 후보 비교에서 가장 좋은 후보(sweep 과 같은 점수)를 그 높이·offset 에서 정지 상태로 놓는다."""
++    import csv
++    from scipy.spatial.transform import Rotation as Rot
++    if args.demo_script:                                         # 돌고 있는 Isaac 데모는 멈춘다 (계획 파일이 섞이지 않게)
++        subprocess.run(["bash", args.demo_script, "--stop-isaac"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++    clean_live_dir()
++    rows = [r for r in csv.DictReader(open(args.sweep)) if r.get("entry_wall_contact") != "True"]
++    rows.sort(key=lambda r: (round(float(r["above_surface_mass_peak"]), 3), float(r["max_splash_height"])))
++    b = rows[0]
++    ph, th, h, off = float(b["inplane_deg"]), float(b["tilt_deg"]), float(b["height_m"]), float(b["offset_m"])
++    Rp = Rot.from_euler("x", -th, degrees=True) * Rot.from_euler("x", 90, degrees=True) * Rot.from_euler("z", ph, degrees=True)
++    L, W, t = cfg["plate"]["size_m"]
++    cz = Rp.apply(np.array([[a * L / 2, b_ * W / 2, e * t / 2] for a in (-1, 1) for b_ in (-1, 1) for e in (-1, 1)]))[:, 2].min()
++    pr = {"pos": [-off, 0.0, MELT + h - float(cz)], "quat_xyzw": (Rot.from_euler("z", -90, degrees=True) * Rp).as_quat().tolist(),
++          "lin_vel": [0, 0, 0], "ang_vel": [0, 0, 0], "angle": {"inplane_deg": ph, "tilt_deg": th}, "height_m": h,
++          "source": "preview: best candidate of the angle comparison (no robot), Newton crucible frame"}
++    for nm in ("plan_release.json", "release.json"):
++        json.dump({**pr, "t_release": 0.0} if nm == "release.json" else pr, open(os.path.join(d, nm), "w"), indent=2)
++    print(f"[live] 미리보기: in-plane {ph:.0f}°, tilt {th:.0f}° (alpha {90 - th:.0f}°), h {h:.2f} m", flush=True)
++
++
+ while True:
+     finished = session()
+     if finished and args.no_window:
+         break
+     restart[0] = False
+-    if args.demo_script:
++    act, pending[0] = pending[0], None
++    if act == "preview":
++        start_preview()
++    elif args.demo_script:
+         start_demo()

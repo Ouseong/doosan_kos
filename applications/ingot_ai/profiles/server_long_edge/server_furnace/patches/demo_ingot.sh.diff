@@ -1,0 +1,85 @@
+--- a/isaac/furnace/demo_ingot.sh (server working tree before tactile-AI work)
++++ b/isaac/furnace/demo_ingot.sh
+@@ -1,9 +1,12 @@
+ #!/usr/bin/env bash
+-# 잉곳 투입 데모 한 번에 실행: Newton 실시간 splash 창(호스트, GPU 1) + Isaac Sim 로봇 데모(furnace_kos, GPU 2).
+-#   bash isaac/furnace/demo_ingot.sh              # 둘 다 시작 (Newton 창이 Isaac 데모를 띄운다)
+-#   bash isaac/furnace/demo_ingot.sh --wait       # Newton 창만 띄워 대기. 창의 Demo 버튼을 누르면 Isaac 데모 시작
++# 잉곳 투입 데모 한 번에 실행: Newton 실시간 splash 창(호스트, GPU 1) + 촉각 AI 패널(호스트) + Isaac Sim 로봇 데모(furnace_kos, GPU 2).
++#   bash isaac/furnace/demo_ingot.sh              # 모두 시작 (Newton 창이 Isaac 데모를 띄운다)
++#   bash isaac/furnace/demo_ingot.sh --wait       # Newton 창 + 패널만 띄워 대기. Demo 버튼 / 패널 ④ 를 누르면 Isaac 데모 시작
+ #   bash isaac/furnace/demo_ingot.sh --isaac-only # Isaac 데모만 다시 시작 (Newton 창의 Demo 버튼이 부른다)
+-# 잉곳 배치는 실행마다 랜덤 (SEED 환경변수로 고정 가능). 화면: DISPLAY (기본 :1)
++#   bash isaac/furnace/demo_ingot.sh --stop-isaac # Isaac 데모만 멈춤 (패널 ③ 미리보기가 부른다)
++# 잉곳 배치는 실행마다 랜덤 (SEED 환경변수로 고정 가능). 화면: DISPLAY (없으면 :1)
++# 촉각 AI: AI_USE=off(관찰만) | psi(기본: 면내 각을 놓는 자세 + 놓기 직전 재확인에 사용) | all. AI_SOURCE=scene_ray(기본) | isaac_pins
++# 시뮬레이션 전용: furnace_kos 안의 PhysX 관절만 움직인다. 실제 로봇/ROS 드라이버로는 아무것도 보내지 않는다.
+ set -u
+ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ ROOT="$(cd "$HERE/../.." && pwd)"
+@@ -11,38 +14,54 @@
+ LIVE_DIR="$ROOT/output/furnace/live/ingot"
+ SWEEP="${SWEEP:-output/furnace/angle_sweep/ingot_al_k2/sweep.csv}"
+ SEED="${SEED:-$((RANDOM % 1000))}"
++AI_USE="${AI_USE:-psi}"
++AI_SOURCE="${AI_SOURCE:-scene_ray}"
++NEWTON_GEOM="${NEWTON_GEOM:-+70+700}"; NEWTON_SIZE="${NEWTON_SIZE:-6.0 6.4}"   # 왼쪽 아래 (Isaac 화면 가운데를 가리지 않게)
++PANEL_GEOM="${PANEL_GEOM:-+1480+40}"                                             # 오른쪽
+ LOG_DIR="$ROOT/output/furnace/robot_charge_demo"
++export AI_USE AI_SOURCE SWEEP          # Newton 창의 Demo 버튼 / 패널 ④ 가 다시 부를 때도 같은 설정
+ mkdir -p "$LOG_DIR"
+ 
+-start_isaac() {
+-  docker exec furnace_kos pkill -f "[r]un_robot_charge_demo" >/dev/null 2>&1
++stop_isaac() {
++  docker exec furnace_kos pkill -f "[r]un_robot_charge_demo.py.*--tag ingot_drive_gui" >/dev/null 2>&1
+   for _ in $(seq 1 20); do
+-    docker exec furnace_kos pgrep -f "[r]un_robot_charge_demo" >/dev/null 2>&1 || break
++    docker exec furnace_kos pgrep -f "[r]un_robot_charge_demo.py.*--tag ingot_drive_gui" >/dev/null 2>&1 || break
+     sleep 0.5
+   done
++}
++
++start_isaac() {
++  stop_isaac
+   DISPLAY="$DISP" xhost +local: >/dev/null 2>&1
+-  echo "[demo_ingot] Isaac 데모 시작 (seed $SEED), 로그: $LOG_DIR/ingot_drive_gui.log"
++  echo "[demo_ingot] Isaac 데모 시작 (seed $SEED, 촉각 AI $AI_SOURCE/$AI_USE), 로그: $LOG_DIR/ingot_drive_gui.log"
+   nohup docker exec -e DISPLAY="$DISP" -e CUDA_VISIBLE_DEVICES=2 furnace_kos /isaac-sim/python.sh \
+     /kos_workspace/isaac/furnace/run_robot_charge_demo.py \
+     --overlay /kos_workspace/isaac/furnace/config/ingot_floor.yaml --pick floor --pin_k 5000 \
+-    --tag ingot_drive_gui --seed "$SEED" --speed 5 --drive_m 4 --drive_s 1.67 \
++    --tag ingot_drive_gui --seed "$SEED" --place_err 0.020 0.008 "${PLACE_YAW:-4.0}" --speed 5 --drive_m 4 --drive_s 1.67 \
+     --drop_height 0.3 --drop_offset 0.15 --release \
+     --angle_json "/kos_workspace/$SWEEP" \
++    --tactile_ai /kos_workspace/isaac/furnace/vendor/ingot_ai --tactile_ai_source "$AI_SOURCE" --tactile_ai_use "$AI_USE" \
+     --live_dir /kos_workspace/output/furnace/live/ingot --keep_open \
+     > "$LOG_DIR/ingot_drive_gui.log" 2>&1 &
+ }
+ 
+-if [ "${1:-}" = "--isaac-only" ]; then
+-  start_isaac
+-  exit 0
+-fi
++case "${1:-}" in
++  --isaac-only) start_isaac; exit 0 ;;
++  --stop-isaac) stop_isaac; exit 0 ;;
++esac
+ 
+ AUTOSTART="--autostart"
+ [ "${1:-}" = "--wait" ] && AUTOSTART=""
+ pkill -f "[r]un_splash_live" >/dev/null 2>&1
++pkill -f "[r]un_tactile_panel" >/dev/null 2>&1
+ DISPLAY="$DISP" xhost +local: >/dev/null 2>&1
+-echo "[demo_ingot] Newton 창 시작, 로그: $ROOT/output/furnace/live/live_window.log"
++mkdir -p "$LIVE_DIR"
++echo "[demo_ingot] Newton 창 + 촉각 AI 패널 시작, 로그: $ROOT/output/furnace/live/live_window.log, tactile_panel.log"
+ cd "$ROOT" && DISPLAY="$DISP" CUDA_VISIBLE_DEVICES=1 nohup ~/venvs/furnace_newton/bin/python \
+   isaac/furnace/run_splash_live.py --overlay isaac/furnace/config/ingot_floor.yaml \
+-  --live_dir "$LIVE_DIR" --duration 2.5 --demo_script "$HERE/demo_ingot.sh" $AUTOSTART \
++  --live_dir "$LIVE_DIR" --duration 2.5 --demo_script "$HERE/demo_ingot.sh" --sweep "$ROOT/$SWEEP" $AUTOSTART \
++  --geometry "$NEWTON_GEOM" --figsize $NEWTON_SIZE \
+   > "$ROOT/output/furnace/live/live_window.log" 2>&1 &
++cd "$ROOT" && DISPLAY="$DISP" nohup ~/venvs/furnace_newton/bin/python isaac/furnace/run_tactile_panel.py \
++  --live_dir "$LIVE_DIR" --overlay isaac/furnace/config/ingot_floor.yaml --sweep "$ROOT/$SWEEP" --geometry "$PANEL_GEOM" \
++  > "$ROOT/output/furnace/live/tactile_panel.log" 2>&1 &

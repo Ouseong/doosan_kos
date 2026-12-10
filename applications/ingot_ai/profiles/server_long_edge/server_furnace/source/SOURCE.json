@@ -1,0 +1,17 @@
+{
+  "repo": "https://github.com/Ouseong/doosan_kos",
+  "branch": "ingot-angle-ai",
+  "commit": "2c12d219c3c6fe90832638f4ed88369725c42243",
+  "path": "applications/ingot_ai",
+  "copied": "2026-12-10, unmodified copy (code + server_long_edge angle + position models; results not copied)",
+  "sha256": {
+    "model.py": "b5a13a050c957f26bebae8e2c1eda7cd886b642dc0ebc6cf2d92c1a4b0e1120e",
+    "sensor.py": "fd269e4320d3a9849c6e488cec87a2a50f0b013e07b82e27b61e2d24071aab43",
+    "scene_sensor.py": "94a1e6ac5b332130fa7142141bdb1187201f1e172539067e769fea181cf75918",
+    "observer.py": "5a88fdf8404798c8b9650838a370604ff634e47d0c6e4c964688aba067410eb7",
+    "run.py": "cbe9dc5bf21618b871efced9cefa287212e502471ac0d807c8aa7d1dabc0bf72",
+    "position.py": "aad4326989e33244a06ffce1a37349123e537a49ac5116909251979e24bcb36a",
+    "profiles/server_long_edge/models/angle_forest.npz": "7098e4e70f24f54a225f11f6fc1849240dd948189c7cd18d57106563e7bae49e",
+    "profiles/server_long_edge/models/position_forest.npz": "2f208532d431af7a9e69674d393da711ff1825b39576fecb95c1735b99d5037d"
+  }
+}

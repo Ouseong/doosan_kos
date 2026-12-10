@@ -1,0 +1,58 @@
+along_edge_dy_mm,adapter_ok,adapter_reason,_xa,adapter_max_abs_change_mm,scene_pins_max_abs_change_mm
+-140.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,2.3231144013920253
+-135.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,2.3231144013920253
+-130.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,2.322731384244324
+-125.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-120.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+-115.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-110.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+-105.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+-100.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+-95.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-90.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+-85.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+-80.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+-75.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-70.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-65.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+-60.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-55.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-50.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.5543122344752192e-15
+-45.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+-40.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-35.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-30.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-25.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+-20.0,True,,,3.730349362740526e-14,8.881784197001252e-16
+-15.0,True,,,3.241851231905457e-14,8.881784197001252e-16
+-10.0,True,,,1.865174681370263e-14,8.881784197001252e-16
+-5.0,True,,,5.0182080713057076e-14,8.881784197001252e-16
+0.0,True,,,0.0,0.0
+5.0,True,,,5.1514348342607263e-14,8.881784197001252e-16
+10.0,True,,,2.042810365310288e-14,8.881784197001252e-16
+15.0,True,,,3.197442310920451e-14,8.881784197001252e-16
+20.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+25.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+30.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+35.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+40.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+45.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+50.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+55.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+60.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+65.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+70.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+75.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+80.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+85.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+90.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+95.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+100.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+105.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+110.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,1.7763568394002505e-15
+115.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+120.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+125.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,8.881784197001252e-16
+130.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,3.16095751794647
+135.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,3.16095751794647
+140.0,False,Scene pose/gap outside trained near-end envelope; expand data before using this pose,,,3.16095751794647
